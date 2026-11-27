@@ -9,6 +9,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
@@ -20,6 +21,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -85,6 +87,8 @@ class MainActivity : AppCompatActivity() {
     private var mapTransformed = false
     private var mapCoveredBottom = 0
     private var cinemaMapRightInset = 0
+    private var hasRendered = false
+    private var renderedSelectionIds: Set<String> = emptySet()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,6 +104,45 @@ class MainActivity : AppCompatActivity() {
         configureSystemBars()
         configureActions()
         observeState()
+        // Only on a real launch: rotation and process restore must not replay the entrance.
+        if (savedInstanceState == null) playEntrance()
+    }
+
+    /**
+     * Short entrance (about 240ms, no skeleton: the seat data is local and ready on the first
+     * frame). The map settles up into place and the selection surface rises from the bottom edge,
+     * which shows where the selection lives and that it can be pulled up. Uses the same
+     * no-bounce deceleration as the rest of the app and is skipped when animations are off.
+     */
+    private fun playEntrance() {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        val root = findViewById<View>(R.id.root)
+        root.doOnPreDraw {
+            val rise = resources.getDimension(R.dimen.space_4)
+            val easing = PathInterpolator(0.4f, 0f, 0.2f, 1f)
+            val sheetRise = resources.getDimension(R.dimen.sheet_peek_height)
+            findViewById<View>(R.id.mapContainer).apply {
+                alpha = 0f
+                translationY = rise
+                animate().alpha(1f).translationY(0f)
+                    .setDuration(ENTRANCE_MS).setInterpolator(easing).start()
+            }
+            // Portrait: the bottom sheet; the legend/zoom band is anchored to it and follows.
+            // Landscape: the "N ghế · total" pill.
+            val surfaces = listOfNotNull(
+                findViewById<View>(R.id.bottomSheet),
+                selectionPanelButton,
+            )
+            surfaces.forEach { surface ->
+                // The sheet rises by its peek height; the landscape pill drops in a little.
+                val offset = if (surface === selectionPanelButton) -rise else sheetRise
+                surface.alpha = 0f
+                surface.translationY = offset
+                surface.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(ENTRANCE_STAGGER_MS)
+                    .setDuration(ENTRANCE_MS).setInterpolator(easing).start()
+            }
+        }
     }
 
     private fun bindViews() {
@@ -492,7 +535,11 @@ class MainActivity : AppCompatActivity() {
 
         val presentation = state.toSelectionPresentation()
         val showEmptyState = state.filter.isActive && !presentation.hasMatchingSeats
-        emptyState.isVisible = showEmptyState
+        if (showEmptyState && !showedEmptyState && hasRendered && ValueAnimator.areAnimatorsEnabled()) {
+            popIn(emptyState)
+        } else {
+            emptyState.isVisible = showEmptyState
+        }
         if (showEmptyState && !showedEmptyState) {
             emptyState.announceForAccessibility(getString(R.string.no_filter_results))
         }
@@ -505,11 +552,18 @@ class MainActivity : AppCompatActivity() {
         } else {
             PriceFormat.vnd(presentation.total)
         }
-        selectionSummary.text = if (selectedSeats.isEmpty()) {
+        val summaryText = if (selectedSeats.isEmpty()) {
             getString(R.string.no_selection)
         } else {
             resources.getQuantityString(R.plurals.selection_count, selectedSeats.size, selectedSeats.size)
         }
+        // The count and the total crossfade (motion_instant) when the selection changes, so the
+        // eye catches that the sheet followed the tap on the map.
+        if (hasRendered && selectionSummary.text.toString() != summaryText) {
+            crossfadeIn(selectionSummary)
+            crossfadeIn(selectionTotalValue)
+        }
+        selectionSummary.text = summaryText
         selectionDetail.isVisible = selectedSeats.isNotEmpty()
         selectionDetail.text =
             selectedSeats.joinToString(getString(R.string.selection_ids_separator)) { it.id }
@@ -529,6 +583,25 @@ class MainActivity : AppCompatActivity() {
         }
 
         renderSelectionRows(selectedSeats, state.filter)
+        hasRendered = true
+    }
+
+    /** motion_instant: the new value fades in over 120ms. */
+    private fun crossfadeIn(view: View) {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        view.animate().cancel()
+        view.alpha = 0f
+        view.animate().alpha(1f).setDuration(SELECTION_FADE_MS).start()
+    }
+
+    /** motion_pop: fade + scale 0.96 to 1 over 160ms. */
+    private fun popIn(view: View) {
+        view.animate().cancel()
+        view.alpha = 0f
+        view.scaleX = POP_START_SCALE
+        view.scaleY = POP_START_SCALE
+        view.isVisible = true
+        view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(POP_DURATION_MS).start()
     }
 
     /** Mirrors the filter state into the controls without echoing changes back to the ViewModel. */
@@ -541,7 +614,28 @@ class MainActivity : AppCompatActivity() {
         renderingFilter = false
         syncSegmentStrokes()
 
-        activeFilterRow.visibility = if (filter.isActive) View.VISIBLE else View.INVISIBLE
+        val filterLineVisibility = if (filter.isActive) View.VISIBLE else View.INVISIBLE
+        if (hasRendered && activeFilterRow.visibility != filterLineVisibility &&
+            ValueAnimator.areAnimatorsEnabled()
+        ) {
+            // motion_fade: the "Đang lọc" line fades in and out instead of blinking.
+            activeFilterRow.animate().cancel()
+            if (filter.isActive) {
+                activeFilterRow.alpha = 0f
+                activeFilterRow.visibility = View.VISIBLE
+                activeFilterRow.animate().alpha(1f).setDuration(LEGEND_FADE_MS).start()
+            } else {
+                activeFilterRow.animate().alpha(0f).setDuration(LEGEND_FADE_MS)
+                    .withEndAction {
+                        activeFilterRow.visibility = View.INVISIBLE
+                        activeFilterRow.alpha = 1f
+                    }
+                    .start()
+            }
+        } else if (activeFilterRow.visibility != filterLineVisibility) {
+            activeFilterRow.alpha = 1f
+            activeFilterRow.visibility = filterLineVisibility
+        }
         if (filter.isActive) {
             val parts = buildList {
                 if (SeatType.STANDARD in filter.types) add(getString(R.string.filter_standard))
@@ -575,9 +669,17 @@ class MainActivity : AppCompatActivity() {
     private fun renderSelectionRows(selectedSeats: List<Seat>, filter: SeatFilter) {
         selectionList.removeAllViews()
         val inflater = LayoutInflater.from(this)
+        // Only rows for seats that were just added fade in; the rest are rebuilt in place.
+        val fadeNewRows = hasRendered && ValueAnimator.areAnimatorsEnabled()
         selectedSeats.forEach { seat ->
             val row = inflater.inflate(R.layout.item_selected_seat, selectionList, false)
-            row.alpha = if (seat.matches(filter)) 1f else FILTERED_ROW_ALPHA
+            val rowAlpha = if (seat.matches(filter)) 1f else FILTERED_ROW_ALPHA
+            if (fadeNewRows && seat.id !in renderedSelectionIds) {
+                row.alpha = 0f
+                row.animate().alpha(rowAlpha).setDuration(LEGEND_FADE_MS).start()
+            } else {
+                row.alpha = rowAlpha
+            }
             row.findViewById<SeatSwatchView>(R.id.seatSwatch)
                 .bind(seat.type, SeatRenderState.SELECTED)
             row.findViewById<TextView>(R.id.seatId).text = seat.id
@@ -602,6 +704,7 @@ class MainActivity : AppCompatActivity() {
             }
             selectionList.addView(row)
         }
+        renderedSelectionIds = selectedSeats.mapTo(HashSet()) { it.id }
     }
 
     private companion object {
@@ -613,5 +716,8 @@ class MainActivity : AppCompatActivity() {
         const val POP_DURATION_MS = 160L
         const val LEGEND_FADE_MS = 180L
         const val NOTICE_VISIBLE_MS = 2500L
+        const val SELECTION_FADE_MS = 120L
+        const val ENTRANCE_MS = 240L
+        const val ENTRANCE_STAGGER_MS = 60L
     }
 }

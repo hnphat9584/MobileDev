@@ -73,6 +73,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
   - It starts at a readable width (seats at least 22dp, room fitted between side margins, vertical pan allowed; the minimap shows while part of the room is out of view).
   - When zoomed out below 22dp seats, a tap focuses a seat to at least 32dp before selection.
   - Its floating inspector opens from, and collapses into, the "N ghế · total" pill.
+- Booked/locked taps show the in-app notice (not a system Toast), which hides itself after 2.5s.
+- Couple seats are numbered as pairs (K1-2 ... N15-16); all other seats singly (A1, F3).
+- The entrance animation runs only on a fresh launch, never after rotation. Screenshot tests
+  let animations finish and dispatch one pre-draw pass before capturing, so goldens show the
+  settled frame.
 - Portrait, landscape, light/dark, expanded-sheet and no-result goldens remain intentional.
 - Lint reports zero errors and no `DrawAllocation`; the debug APK builds successfully.
 
