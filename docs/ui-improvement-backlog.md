@@ -11,6 +11,56 @@ manh mún. Các mục bên dưới mới là **ứng viên thiết kế**, chưa
 - Chỉ chuyển một mục sang triển khai khi đã xác định hành vi ở portrait, landscape,
   light mode và dark mode.
 
+## Đợt sửa kế tiếp sau review độc lập
+
+Nguồn review: `REVIEW.md`, ngày 27/11/2026, trên commit `2e81de2`. Các mục dưới đây đã
+được đối chiếu lại với code và PDF đề thi. Đây là danh sách chuẩn bị; **chưa mục nào được
+phép sửa code cho tới khi người dùng yêu cầu bắt đầu**.
+
+### Nhóm bắt buộc hoặc ảnh hưởng trực tiếp đến chấm điểm
+
+| ID | Ưu tiên | Việc cần làm | Tiêu chí chấp nhận |
+|---|---|---|---|
+| QA-01 | P0 | Sửa hit-test khi vùng dung sai của hai ghế chồng nhau | Chọn ghế gần tâm điểm chạm nhất; dung sai không vượt quá nửa khe; đúng ở mặc định và sau pan/zoom; có test sát bốn cạnh và giữa hai ghế |
+| QA-02 | P0 | Không làm mất hai lần chạm nhanh | Không phụ thuộc `onSingleTapConfirmed` khi app không có hành vi double-tap; hai tap vào hai ghế khác nhau đều được xử lý; luồng focus-rồi-chọn ở landscape vẫn đúng |
+| QA-03 | P1 | Thêm trạng thái bộ lọc không có kết quả | Canvas và vùng điều khiển hiển thị thông báo rõ, có cách xóa điều kiện; không xóa ghế đã chọn; nội dung có accessibility announcement phù hợp |
+| QA-04 | P1 | Hoàn thiện Bottom Sheet portrait | Không đè status bar/cutout khi mở hết; trạng thái thu gọn có tóm tắt; trạng thái mở có danh sách cuộn và footer tổng tiền/CTA luôn truy cập được |
+| QA-05 | P1 | Loại bỏ va chạm overlay ở landscape | Tay nắm chú giải không nằm dưới side panel ở cả trạng thái mở/đóng; panel có khoảng cách safe-area hợp lý; toàn bộ control vẫn đạt vùng chạm 48dp |
+| QA-06 | P1 | Hoàn thiện hồ sơ nộp bài | README không còn mô tả rail cũ; cập nhật kiến trúc hiện tại, video 1–5 phút, đường dẫn repo và nhật ký AI có nhiệm vụ/kết quả/hạn chế/cách kiểm tra |
+| QA-07 | P1 | Sửa ký hiệu hatch của ghế bị khóa | `Đã đặt` dùng một hướng gạch; `Bị khóa` dùng hai hướng giao nhau thật sự trên Canvas và legend; light/dark đều phân biệt được |
+
+### Nhóm hoàn thiện sau khi lỗi chính đã ổn định
+
+| ID | Ưu tiên | Việc cần làm | Tiêu chí chấp nhận |
+|---|---|---|---|
+| QA-08 | P2 | Ẩn mã ghế khi mức toàn cảnh quá nhỏ | Chỉ vẽ mã khi chiều rộng ghế trên màn hình đạt ngưỡng đọc được; row marker và màu loại ghế vẫn giúp định hướng ở toàn cảnh |
+| QA-09 | P2 | Cải thiện tay nắm panel ghế đã chọn | Nhãn nhìn thấy được có dạng `N ghế`, không chỉ là một con số; content description và state description không lặp hoặc mơ hồ |
+| QA-10 | P2 | Hoàn thiện accessibility từng ghế | Đánh giá `ExploreByTouchHelper` hoặc cơ chế virtual node tương đương; TalkBack có thể khám phá mã, loại, trạng thái và chọn/bỏ chọn ghế |
+| QA-11 | P2 | Dọn chuỗi và tài liệu lệch nhau | Chuyển chuỗi người dùng nhìn thấy ra resource; thống nhất giá trong backlog, code và video; giữ nhãn phù hợp tiếng Việt |
+| QA-12 | P2 | Tinh chỉnh divider, margin và nền | Chỉ thực hiện sau khi có ảnh đích được chốt; không coi gradient, nền trắng hay khoảng cách 12dp là yêu cầu mặc định của đề |
+
+### Nhận xét không chuyển thành yêu cầu sửa
+
+- Không bắt buộc đổi bộ lọc thành multi-select. Đề yêu cầu lọc theo ít nhất một tiêu chí,
+  không yêu cầu kết hợp đồng thời nhiều loại ghế với `Chỉ ghế trống`.
+- Không bắt buộc portrait phải focus/zoom trước khi chọn; đây là quyết định UX, không phải
+  tiêu chí của đề.
+- Không tự thêm gradient, ép nền trắng hoặc sao chép chi tiết thị giác từ ảnh tham khảo khi
+  chưa có design target được chốt.
+- Không yêu cầu tạo `DESIGN.md`; PDF chỉ yêu cầu README và nhật ký sử dụng AI.
+- Không sửa lại lịch sử Git để làm commit có vẻ trải dài theo thời gian. Chỉ tiếp tục tạo
+  commit có ý nghĩa và thêm remote/video trước khi nộp.
+
+### Rủi ro cần quyết định khi bắt đầu sửa
+
+PDF dùng thuật ngữ `Expandable Bottom Sheet`, trong khi landscape hiện dùng side panel
+thích ứng. Portrait đã có Bottom Sheet và cả hai container dùng chung state, nhưng cách làm
+này vẫn có rủi ro nếu người chấm hiểu yêu cầu theo đúng tên component ở mọi orientation.
+Khi triển khai QA-04/QA-05 cần chọn một trong hai hướng:
+
+1. Giữ side panel landscape và giải thích quyết định adaptive layout trong README; hoặc
+2. Dùng Bottom Sheet ở cả hai hướng để bám sát câu chữ của rubric hơn.
+
 ## Các quyết định đã chốt để sửa sau
 
 Các mục trong phần này đã được duyệt về hướng UX. Khi bắt đầu đợt sửa tiếp theo, không
