@@ -29,4 +29,15 @@ class CinemaLayoutGeneratorTest {
         assertTrue(seats.all { it.bounds.right <= CinemaLayoutGenerator.WORLD_WIDTH })
         assertTrue(seats.all { it.bounds.bottom <= CinemaLayoutGenerator.WORLD_HEIGHT })
     }
+
+    @Test
+    fun `seat geometry follows the compact cinema specification`() {
+        val regular = seats.first { it.type != SeatType.COUPLE }
+        val couple = seats.first { it.type == SeatType.COUPLE }
+
+        assertEquals(CinemaLayoutGenerator.REGULAR_SEAT_WIDTH, regular.bounds.right - regular.bounds.left)
+        assertEquals(CinemaLayoutGenerator.SEAT_HEIGHT, regular.bounds.bottom - regular.bounds.top)
+        assertEquals(CinemaLayoutGenerator.COUPLE_SEAT_WIDTH, couple.bounds.right - couple.bounds.left)
+        assertEquals(CinemaLayoutGenerator.SEAT_HEIGHT, couple.bounds.bottom - couple.bounds.top)
+    }
 }

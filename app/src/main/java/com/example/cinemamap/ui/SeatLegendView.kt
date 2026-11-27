@@ -3,60 +3,91 @@ package com.example.cinemamap.ui
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import com.example.cinemamap.R
+import com.example.cinemamap.model.SeatType
+import com.google.android.material.color.MaterialColors
 
-/** A compact visual key that uses the same colors and non-color state cues as the map. */
+/** Compact legend that delegates every seat sample to [SeatRenderer]. */
 class SeatLegendView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
 ) : View(context, attrs, defStyleAttr) {
-
     private val density = resources.displayMetrics.density
     private val scaledDensity = density * resources.configuration.fontScale
+    private val seatRenderer = SeatRenderer(context)
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 1f * density
+        strokeWidth = density
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.on_surface)
-        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+        color = MaterialColors.getColor(
+            context,
+            com.google.android.material.R.attr.colorOnSurface,
+            0,
+        )
+        textSize = 10f * scaledDensity
+        typeface = android.graphics.Typeface.create(
+            "sans-serif",
+            android.graphics.Typeface.NORMAL,
+        )
     }
     private val headingPaint = Paint(textPaint).apply {
-        color = context.getColor(R.color.on_surface_muted)
+        color = MaterialColors.getColor(
+            context,
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
+            0,
+        )
         textSize = 9f * scaledDensity
         letterSpacing = 0.12f
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        typeface = android.graphics.Typeface.create(
+            "sans-serif-medium",
+            android.graphics.Typeface.NORMAL,
+        )
     }
-    private val foldPath = Path()
-    private val swatch = RectF()
-
-    private val surface = context.getColor(R.color.surface)
-    private val surfaceBorder = context.getColor(R.color.surface_variant)
-    private val standard = context.getColor(R.color.seat_standard)
-    private val vip = context.getColor(R.color.seat_vip)
-    private val couple = context.getColor(R.color.seat_couple)
-    private val selected = context.getColor(R.color.seat_selected)
-    private val booked = context.getColor(R.color.seat_booked)
-    private val locked = context.getColor(R.color.seat_locked)
-    private val seatBorder = context.getColor(R.color.seat_border)
-    private val pattern = context.getColor(R.color.seat_pattern)
+    private val surface = MaterialColors.getColor(
+        context,
+        com.google.android.material.R.attr.colorSurface,
+        0,
+    )
+    private val outlineVariant = MaterialColors.getColor(
+        context,
+        com.google.android.material.R.attr.colorOutlineVariant,
+        0,
+    )
+    private val typeHeading = context.getString(R.string.legend_types)
+    private val stateHeading = context.getString(R.string.legend_states)
+    private val labels = arrayOf(
+        context.getString(R.string.legend_standard),
+        context.getString(R.string.legend_vip),
+        context.getString(R.string.legend_couple),
+        context.getString(R.string.legend_selected),
+        context.getString(R.string.legend_booked),
+        context.getString(R.string.legend_locked),
+    )
+    private val types = arrayOf(
+        SeatType.STANDARD,
+        SeatType.VIP,
+        SeatType.COUPLE,
+        SeatType.STANDARD,
+        SeatType.STANDARD,
+        SeatType.STANDARD,
+    )
+    private val states = arrayOf(
+        SeatRenderState.AVAILABLE,
+        SeatRenderState.AVAILABLE,
+        SeatRenderState.AVAILABLE,
+        SeatRenderState.SELECTED,
+        SeatRenderState.BOOKED,
+        SeatRenderState.LOCKED,
+    )
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-        contentDescription = listOf(
-            context.getString(R.string.legend_standard),
-            context.getString(R.string.legend_vip),
-            context.getString(R.string.legend_couple),
-            context.getString(R.string.legend_selected),
-            context.getString(R.string.legend_booked),
-            context.getString(R.string.legend_locked),
-        ).joinToString(", ")
+        contentDescription = labels.joinToString(", ")
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -64,7 +95,7 @@ class SeatLegendView @JvmOverloads constructor(
         val radius = 16f * density
         fillPaint.color = surface
         canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, fillPaint)
-        strokePaint.color = surfaceBorder
+        strokePaint.color = outlineVariant
         canvas.drawRoundRect(
             strokePaint.strokeWidth / 2f,
             strokePaint.strokeWidth / 2f,
@@ -75,46 +106,37 @@ class SeatLegendView @JvmOverloads constructor(
             strokePaint,
         )
 
-        val typeItems = listOf(
-            LegendItem(R.string.legend_standard, standard, Cue.PLAIN),
-            LegendItem(R.string.legend_vip, vip, Cue.PLAIN),
-            LegendItem(R.string.legend_couple, couple, Cue.COUPLE),
-        )
-        val stateItems = listOf(
-            LegendItem(R.string.legend_selected, selected, Cue.FOLD),
-            LegendItem(R.string.legend_booked, booked, Cue.HATCH),
-            LegendItem(R.string.legend_locked, locked, Cue.CROSS_HATCH),
-        )
         val contentLeft = 58f * density
         val contentWidth = width - contentLeft - 8f * density
         if (contentWidth / density >= 160f) {
-            drawColumn(canvas, contentLeft, R.string.legend_types, typeItems)
+            drawColumn(canvas, contentLeft, 0f, typeHeading, 0)
             drawColumn(
                 canvas,
                 contentLeft + contentWidth / 2f + 2f * density,
-                R.string.legend_states,
-                stateItems,
+                0f,
+                stateHeading,
+                3,
             )
         } else {
-            drawColumn(canvas, contentLeft, R.string.legend_types, typeItems)
-            drawColumn(canvas, contentLeft, R.string.legend_states, stateItems, 88f * density)
+            drawColumn(canvas, contentLeft, 0f, typeHeading, 0)
+            drawColumn(canvas, contentLeft, 88f * density, stateHeading, 3)
         }
     }
 
     private fun drawColumn(
         canvas: Canvas,
         left: Float,
-        heading: Int,
-        items: List<LegendItem>,
-        top: Float = 0f,
+        top: Float,
+        heading: String,
+        firstItem: Int,
     ) {
-        canvas.drawText(context.getString(heading), left, top + 18f * density, headingPaint)
-        items.forEachIndexed { index, item ->
-            val itemTop = top + (27f + index * 20f) * density
-            drawSwatch(canvas, left, itemTop, item)
-            textPaint.textSize = 10f * scaledDensity
+        canvas.drawText(heading, left, top + 18f * density, headingPaint)
+        for (offset in 0..2) {
+            val index = firstItem + offset
+            val itemTop = top + (27f + offset * 20f) * density
+            drawSample(canvas, left, itemTop, types[index], states[index])
             canvas.drawText(
-                context.getString(item.label),
+                labels[index],
                 left + 25f * density,
                 itemTop + 12f * density,
                 textPaint,
@@ -122,48 +144,19 @@ class SeatLegendView @JvmOverloads constructor(
         }
     }
 
-    private fun drawSwatch(canvas: Canvas, left: Float, top: Float, item: LegendItem) {
-        val swatchWidth = if (item.cue == Cue.COUPLE) 22f * density else 18f * density
-        swatch.set(left, top, left + swatchWidth, top + 15f * density)
-        fillPaint.color = item.color
-        canvas.drawRoundRect(swatch, 4f * density, 4f * density, fillPaint)
-        strokePaint.color = seatBorder
-        strokePaint.strokeWidth = 1f * density
-        canvas.drawRoundRect(swatch, 4f * density, 4f * density, strokePaint)
-
-        when (item.cue) {
-            Cue.FOLD -> {
-                foldPath.reset()
-                foldPath.moveTo(swatch.right - 7f * density, swatch.top)
-                foldPath.lineTo(swatch.right, swatch.top)
-                foldPath.lineTo(swatch.right, swatch.top + 7f * density)
-                foldPath.close()
-                fillPaint.color = surface
-                canvas.drawPath(foldPath, fillPaint)
-            }
-            Cue.HATCH, Cue.CROSS_HATCH -> {
-                strokePaint.color = pattern
-                strokePaint.strokeWidth = 1.2f * density
-                canvas.save()
-                canvas.clipRect(swatch)
-                var x = swatch.left - swatch.height()
-                while (x < swatch.right) {
-                    canvas.drawLine(x, swatch.bottom, x + swatch.height(), swatch.top, strokePaint)
-                    x += 5f * density
-                }
-                if (item.cue == Cue.CROSS_HATCH) {
-                    x = swatch.left
-                    while (x < swatch.right + swatch.height()) {
-                        canvas.drawLine(x, swatch.top, x - swatch.height(), swatch.bottom, strokePaint)
-                        x += 5f * density
-                    }
-                }
-                canvas.restore()
-            }
-            else -> Unit
-        }
+    private fun drawSample(
+        canvas: Canvas,
+        left: Float,
+        top: Float,
+        type: SeatType,
+        state: SeatRenderState,
+    ) {
+        val sampleWidth = if (type == SeatType.COUPLE) 22f * density else 18f * density
+        val sampleScale = sampleWidth / seatRenderer.seatWidth(type)
+        canvas.save()
+        canvas.translate(left, top)
+        canvas.scale(sampleScale, sampleScale)
+        seatRenderer.drawSeat(canvas, type, state, 255)
+        canvas.restore()
     }
-
-    private data class LegendItem(val label: Int, val color: Int, val cue: Cue)
-    private enum class Cue { PLAIN, COUPLE, FOLD, HATCH, CROSS_HATCH }
 }

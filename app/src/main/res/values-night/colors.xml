@@ -18,7 +18,7 @@
     <color name="map_locked_label">#FFFFFF</color>
     <color name="map_aisle">#342D36</color>
     <color name="seat_standard">#4B424E</color>
-    <color name="seat_vip">#B86BC2</color>
+    <color name="seat_vip">#FFB95F</color>
     <color name="seat_couple">#D97F96</color>
     <color name="seat_booked">#655E68</color>
     <color name="seat_locked">#2B2630</color>
