@@ -85,12 +85,19 @@ class SeatLegendView @JvmOverloads constructor(
             LegendItem(R.string.legend_booked, booked, Cue.HATCH),
             LegendItem(R.string.legend_locked, locked, Cue.CROSS_HATCH),
         )
-        if (width / density >= 180f) {
-            drawColumn(canvas, 12f * density, R.string.legend_types, typeItems)
-            drawColumn(canvas, width / 2f + 4f * density, R.string.legend_states, stateItems)
+        val contentLeft = 58f * density
+        val contentWidth = width - contentLeft - 8f * density
+        if (contentWidth / density >= 160f) {
+            drawColumn(canvas, contentLeft, R.string.legend_types, typeItems)
+            drawColumn(
+                canvas,
+                contentLeft + contentWidth / 2f + 2f * density,
+                R.string.legend_states,
+                stateItems,
+            )
         } else {
-            drawColumn(canvas, 12f * density, R.string.legend_types, typeItems)
-            drawColumn(canvas, 12f * density, R.string.legend_states, stateItems, 88f * density)
+            drawColumn(canvas, contentLeft, R.string.legend_types, typeItems)
+            drawColumn(canvas, contentLeft, R.string.legend_states, stateItems, 88f * density)
         }
     }
 

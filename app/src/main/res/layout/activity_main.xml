@@ -6,6 +6,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/map_background"
     tools:ignore="InconsistentLayout">
 
     <LinearLayout
@@ -16,30 +17,30 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="72dp"
-            android:background="@color/primary"
+            android:layout_height="76dp"
+            android:background="@color/surface"
             android:elevation="0dp"
+            android:paddingEnd="12dp"
             app:navigationContentDescription="@string/navigate_back"
             app:navigationIcon="@drawable/ic_arrow_back_24"
-            app:navigationIconTint="@android:color/white"
+            app:navigationIconTint="@color/on_surface"
             app:subtitle="@string/show_details"
-            app:subtitleTextColor="@color/on_primary_muted"
+            app:subtitleTextColor="@color/on_surface_muted"
             app:title="@string/seat_header_title"
             app:titleTextAppearance="@style/TextAppearance.Cinema.ToolbarTitle"
-            app:titleTextColor="@android:color/white" />
+            app:titleTextColor="@color/on_surface" />
 
         <View
             android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:background="@color/secondary" />
+            android:layout_height="1dp"
+            android:background="@color/surface_variant" />
 
         <LinearLayout
             android:id="@+id/controlBar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:background="@color/surface"
             android:gravity="center_vertical"
-            android:minHeight="56dp"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
             android:paddingVertical="4dp">
@@ -49,11 +50,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
                 android:text="@string/map_section_title"
                 android:textColor="@color/on_surface"
-                android:fontFamily="sans-serif-medium"
-                android:textSize="18sp"
-                android:textStyle="normal" />
+                android:textSize="17sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/filterButton"
@@ -64,12 +64,12 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
-                android:text="@string/filter_short"
+                android:text="@string/filter_seat_type"
                 android:textColor="@color/on_surface"
                 android:textSize="13sp"
-                app:cornerRadius="12dp"
+                app:cornerRadius="14dp"
                 app:icon="@drawable/ic_filter_list_24"
-                app:iconPadding="6dp"
+                app:iconPadding="8dp"
                 app:iconSize="18dp"
                 app:iconTint="@color/on_surface"
                 app:strokeColor="@color/surface_variant" />
@@ -98,27 +98,24 @@
 
                 <com.example.cinemamap.ui.SeatLegendView
                     android:id="@+id/legendCard"
-                    android:layout_width="184dp"
-                    android:layout_height="92dp"
-                    android:layout_gravity="end" />
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/legendToggleButton"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:layout_gravity="start|center_vertical"
-                    android:backgroundTint="@color/surface"
+                    android:backgroundTint="@android:color/transparent"
                     android:contentDescription="@string/hide_legend"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:padding="12dp"
-                    app:cornerRadius="14dp"
                     app:icon="@drawable/ic_chevron_right_24"
                     app:iconPadding="0dp"
-                    app:iconTint="@color/on_surface"
-                    app:strokeColor="@color/surface_variant" />
+                    app:iconTint="@color/on_surface" />
             </FrameLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -128,7 +125,7 @@
                 android:layout_height="48dp"
                 android:layout_gravity="end|bottom"
                 android:layout_marginEnd="16dp"
-                android:layout_marginBottom="116dp"
+                android:layout_marginBottom="120dp"
                 android:backgroundTint="@color/surface"
                 android:contentDescription="@string/reset_view"
                 android:insetTop="0dp"
@@ -137,9 +134,10 @@
                 android:text="@string/reset_view_short"
                 android:textColor="@color/on_surface"
                 android:textSize="13sp"
+                android:visibility="gone"
                 app:cornerRadius="14dp"
                 app:icon="@drawable/ic_fit_screen_24"
-                app:iconPadding="6dp"
+                app:iconPadding="8dp"
                 app:iconSize="18dp"
                 app:iconTint="@color/on_surface"
                 app:strokeColor="@color/surface_variant" />
@@ -157,7 +155,7 @@
         app:behavior_fitToContents="false"
         app:behavior_halfExpandedRatio="0.52"
         app:behavior_hideable="false"
-        app:behavior_peekHeight="104dp"
+        app:behavior_peekHeight="108dp"
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
         <View
@@ -172,12 +170,11 @@
             android:id="@+id/selectionSummary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
             android:paddingTop="12dp"
             android:text="@string/no_selection"
             android:textColor="@color/on_surface"
-            android:fontFamily="sans-serif-medium"
-            android:textSize="19sp"
-            android:textStyle="normal" />
+            android:textSize="19sp" />
 
         <TextView
             android:id="@+id/selectionDetail"
@@ -198,7 +195,7 @@
             android:insetBottom="0dp"
             android:text="@string/suggest_pair"
             android:textColor="@color/primary"
-            app:cornerRadius="12dp"
+            app:cornerRadius="14dp"
             app:strokeColor="@color/primary" />
 
         <androidx.core.widget.NestedScrollView
@@ -223,7 +220,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="72dp"
+            android:layout_height="64dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -241,9 +238,23 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
                 android:text="@string/selection_total_zero"
                 android:textColor="@color/on_surface"
-                android:textSize="20sp" />
+                android:textSize="22sp" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/continueButton"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginBottom="16dp"
+            android:enabled="false"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/continue_action"
+            android:textSize="15sp"
+            app:cornerRadius="18dp" />
     </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

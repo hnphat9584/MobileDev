@@ -41,7 +41,7 @@ enum class SeatFilter(val label: String) {
     STANDARD("Ghế Standard"),
     VIP("Ghế VIP"),
     COUPLE("Ghế đôi"),
-    AVAILABLE("Còn trống"),
+    AVAILABLE("Chỉ ghế trống"),
     BOOKED("Đã đặt"),
     LOCKED("Bị khóa"),
 }

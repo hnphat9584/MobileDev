@@ -13,7 +13,6 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
-import androidx.core.graphics.withRotation
 import androidx.core.graphics.withSave
 import android.view.accessibility.AccessibilityEvent
 import com.example.cinemamap.R
@@ -26,6 +25,7 @@ import com.example.cinemamap.model.SeatFilter
 import com.example.cinemamap.model.SeatStatus
 import com.example.cinemamap.model.SeatType
 import com.example.cinemamap.model.matches
+import kotlin.math.abs
 import kotlin.math.min
 
 class CinemaMapView @JvmOverloads constructor(
@@ -37,6 +37,7 @@ class CinemaMapView @JvmOverloads constructor(
     var onSeatTapped: ((Seat) -> Unit)? = null
     var onOverviewSeatFocused: ((Seat) -> Unit)? = null
     var onTransformInteractionStarted: (() -> Unit)? = null
+    var onTransformStateChanged: ((Boolean) -> Unit)? = null
 
     private var seats: List<Seat> = emptyList()
     private var selectedIds: Set<String> = emptySet()
@@ -52,6 +53,8 @@ class CinemaMapView @JvmOverloads constructor(
     private var maxScale = 4f
     private var transformInitialized = false
     private var transformAnimator: ValueAnimator? = null
+    private var lastReportedTransformState: Boolean? = null
+    private var rowMarkers: List<Pair<String, Float>> = emptyList()
 
     private val density = resources.displayMetrics.density
     private val reservedBottom = if (
@@ -64,6 +67,7 @@ class CinemaMapView @JvmOverloads constructor(
     private val seatRect = RectF()
     private val seatPath = Path()
     private val foldPath = Path()
+    private val screenPath = Path()
     private val minimapRect = RectF()
     private val minimapViewport = RectF()
     private val isPortrait = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
@@ -71,7 +75,6 @@ class CinemaMapView @JvmOverloads constructor(
     private val colorBackground = context.getColor(R.color.map_background)
     private val colorRoom = context.getColor(R.color.map_room)
     private val colorScreen = context.getColor(R.color.map_screen)
-    private val colorOnScreen = context.getColor(R.color.map_on_screen)
     private val colorText = context.getColor(R.color.map_text)
     private val colorSeatLabel = context.getColor(R.color.map_seat_label)
     private val colorSelectedLabel = context.getColor(R.color.map_selected_label)
@@ -125,6 +128,7 @@ class CinemaMapView @JvmOverloads constructor(
                 offsetX = newOffset.x
                 offsetY = newOffset.y
                 clampOffsets()
+                notifyTransformState()
                 invalidate()
                 return true
             }
@@ -150,6 +154,7 @@ class CinemaMapView @JvmOverloads constructor(
                 offsetX -= distanceX
                 offsetY -= distanceY
                 clampOffsets()
+                notifyTransformState()
                 invalidate()
                 return true
             }
@@ -185,6 +190,11 @@ class CinemaMapView @JvmOverloads constructor(
         selectedIds: Set<String>,
         filter: SeatFilter,
     ) {
+        if (this.seats !== seats) {
+            rowMarkers = seats
+                .groupBy(Seat::row)
+                .map { (row, rowSeats) -> row to rowSeats.first().bounds.centerY }
+        }
         this.seats = seats
         this.selectedIds = selectedIds
         this.filter = filter
@@ -206,6 +216,12 @@ class CinemaMapView @JvmOverloads constructor(
         get() = CinemaLayoutGenerator.WORLD_HEIGHT * scale >
             (height - reservedBottom).coerceAtLeast(1f)
 
+    internal val isAtDefaultTransform: Boolean
+        get() = transformInitialized &&
+            abs(scale - defaultScale) < SCALE_EPSILON &&
+            abs(offsetX - defaultOffsetX) < OFFSET_EPSILON &&
+            abs(offsetY - defaultOffsetY) < OFFSET_EPSILON
+
     fun focusOnSeat(seatId: String) {
         val seat = seats.firstOrNull { it.id == seatId } ?: return
         onTransformInteractionStarted?.invoke()
@@ -225,6 +241,7 @@ class CinemaMapView @JvmOverloads constructor(
         offsetX = defaultOffsetX
         offsetY = defaultOffsetY
         transformInitialized = true
+        notifyTransformState(force = true)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -238,7 +255,7 @@ class CinemaMapView @JvmOverloads constructor(
             drawRoom(this)
             seats.forEach { seat -> drawSeat(this, seat) }
         }
-        if (isPortrait) drawMinimap(canvas)
+        if (isPortrait || !isAtDefaultTransform) drawMinimap(canvas)
     }
 
     private fun drawRoom(canvas: Canvas) {
@@ -253,28 +270,31 @@ class CinemaMapView @JvmOverloads constructor(
             fillPaint,
         )
 
-        fillPaint.color = colorScreen
-        canvas.drawRoundRect(250f, 70f, 1_170f, 132f, 24f, 24f, fillPaint)
-        textPaint.textSize = 28f
-        textPaint.color = colorOnScreen
-        canvas.drawText("MÀN HÌNH", 710f, 111f, textPaint)
+        screenPath.reset()
+        screenPath.moveTo(250f, 128f)
+        screenPath.quadTo(710f, 72f, 1_170f, 128f)
+        strokePaint.color = colorScreen
+        strokePaint.strokeWidth = 10f
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        canvas.drawPath(screenPath, strokePaint)
+        strokePaint.strokeCap = Paint.Cap.BUTT
 
+        textPaint.textSize = 26f
         textPaint.color = colorText
-        textPaint.textSize = 25f
-        drawVerticalZoneLabel(canvas, "STANDARD", 418f)
-        drawVerticalZoneLabel(canvas, "VIP", 752f)
-        drawVerticalZoneLabel(canvas, "GHẾ ĐÔI", 1_088f)
+        textPaint.letterSpacing = 0.18f
+        canvas.drawText("M À N  H Ì N H", 710f, 174f, textPaint)
+        textPaint.letterSpacing = 0f
+
+        textPaint.textSize = 23f
+        rowMarkers.forEach { (row, centerY) ->
+            canvas.drawText(row, 86f, centerY + 7f, textPaint)
+            canvas.drawText(row, CinemaLayoutGenerator.WORLD_WIDTH - 86f, centerY + 7f, textPaint)
+        }
 
         fillPaint.color = colorAisle
         canvas.drawRect(466f, 238f, 528f, 932f, fillPaint)
         canvas.drawRect(890f, 238f, 952f, 932f, fillPaint)
         canvas.drawRect(40f, 925f, 1_380f, 958f, fillPaint)
-    }
-
-    private fun drawVerticalZoneLabel(canvas: Canvas, label: String, centerY: Float) {
-        canvas.withRotation(-90f, 72f, centerY) {
-            drawText(label, 72f, centerY + 8f, textPaint)
-        }
     }
 
     private fun drawSeat(canvas: Canvas, seat: Seat) {
@@ -489,6 +509,15 @@ class CinemaMapView @JvmOverloads constructor(
 
     private fun animateTransformTo(targetScale: Float, targetX: Float, targetY: Float) {
         transformAnimator?.cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            scale = targetScale
+            offsetX = targetX
+            offsetY = targetY
+            clampOffsets()
+            notifyTransformState(force = true)
+            invalidate()
+            return
+        }
         val startScale = scale
         val startX = offsetX
         val startY = offsetY
@@ -502,6 +531,7 @@ class CinemaMapView @JvmOverloads constructor(
                 offsetX = startX + (targetX - startX) * progress
                 offsetY = startY + (targetY - startY) * progress
                 clampOffsets()
+                notifyTransformState()
                 invalidate()
             }
             start()
@@ -531,9 +561,20 @@ class CinemaMapView @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
+    private fun notifyTransformState(force: Boolean = false) {
+        if (!transformInitialized) return
+        val transformed = !isAtDefaultTransform
+        if (force || lastReportedTransformState != transformed) {
+            lastReportedTransformState = transformed
+            onTransformStateChanged?.invoke(transformed)
+        }
+    }
+
     private companion object {
         const val REGULAR_SEAT_WIDTH = 52f
         const val MIN_SELECTABLE_SEAT_DP = 28f
         const val MIN_FOCUSED_SEAT_DP = 32f
+        const val SCALE_EPSILON = 0.001f
+        const val OFFSET_EPSILON = 0.75f
     }
 }

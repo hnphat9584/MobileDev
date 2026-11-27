@@ -36,6 +36,7 @@ import com.example.cinemamap.ui.CinemaViewModel
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -50,18 +51,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var selectionList: LinearLayout
     private lateinit var selectionTotalValue: TextView
     private lateinit var suggestPairButton: MaterialButton
+    private lateinit var continueButton: MaterialButton
+    private lateinit var resetButton: MaterialButton
     private lateinit var legendContainer: View
     private lateinit var legendCard: View
     private lateinit var legendToggleButton: MaterialButton
     private var bottomSheetBehavior: BottomSheetBehavior<LinearLayout>? = null
     private var usesLandscapeLayout = false
     private var legendExpanded = true
+    private var selectionPanelExpanded = false
+    private var selectedSeatCount = 0
 
     private val currencyFormatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("vi-VN"))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         legendExpanded = savedInstanceState?.getBoolean(KEY_LEGEND_EXPANDED, true) ?: true
+        selectionPanelExpanded = savedInstanceState
+            ?.getBoolean(KEY_SELECTION_PANEL_EXPANDED, false) ?: false
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
@@ -109,7 +116,7 @@ class MainActivity : AppCompatActivity() {
             val isNightMode = resources.configuration.uiMode and
                 Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
             WindowCompat.getInsetsController(window, root).apply {
-                isAppearanceLightStatusBars = toolbar == null && !isNightMode
+                isAppearanceLightStatusBars = !isNightMode
                 isAppearanceLightNavigationBars = !isNightMode
             }
             insets
@@ -125,10 +132,12 @@ class MainActivity : AppCompatActivity() {
         selectionList = findViewById(R.id.selectionList)
         selectionTotalValue = findViewById(R.id.selectionTotalValue)
         suggestPairButton = findViewById(R.id.suggestPairButton)
+        continueButton = findViewById(R.id.continueButton)
+        resetButton = findViewById(R.id.resetButton)
         legendContainer = findViewById(R.id.legendContainer)
         legendCard = findViewById(R.id.legendCard)
         legendToggleButton = findViewById(R.id.legendToggleButton)
-        usesLandscapeLayout = findViewById<View>(R.id.landscapeRail) != null
+        usesLandscapeLayout = findViewById<View>(R.id.selectionPanelContainer) != null
         if (!usesLandscapeLayout) {
             val bottomSheet = findViewById<LinearLayout>(R.id.bottomSheet)
             bottomSheetBehavior = BottomSheetBehavior.from(bottomSheet)
@@ -138,6 +147,9 @@ class MainActivity : AppCompatActivity() {
                 }
         }
         setLegendExpanded(legendExpanded, animate = false)
+        if (usesLandscapeLayout) {
+            setLandscapeSelectionPanelExpanded(selectionPanelExpanded, animate = false)
+        }
     }
 
     private fun configureActions() {
@@ -159,19 +171,26 @@ class MainActivity : AppCompatActivity() {
         cinemaMap.onTransformInteractionStarted = {
             if (legendExpanded) setLegendExpanded(expanded = false, animate = true)
         }
+        cinemaMap.onTransformStateChanged = { transformed ->
+            resetButton.isVisible = transformed
+        }
 
         legendToggleButton.setOnClickListener {
             setLegendExpanded(expanded = !legendExpanded, animate = true)
         }
 
-        findViewById<MaterialButton>(R.id.resetButton).setOnClickListener {
+        resetButton.setOnClickListener {
             cinemaMap.resetView()
-            Toast.makeText(this, R.string.view_reset_done, Toast.LENGTH_SHORT).show()
         }
 
         filterButton.setOnClickListener { anchor ->
             showFilterMenu(anchor)
         }
+
+        configureQuickFilter(R.id.filterStandardChip, SeatFilter.STANDARD)
+        configureQuickFilter(R.id.filterVipChip, SeatFilter.VIP)
+        configureQuickFilter(R.id.filterCoupleChip, SeatFilter.COUPLE)
+        configureQuickFilter(R.id.filterAvailableChip, SeatFilter.AVAILABLE)
 
         suggestPairButton.setOnClickListener {
             val recommendation = viewModel.suggestPair()
@@ -190,8 +209,14 @@ class MainActivity : AppCompatActivity() {
             toggleLandscapeSelectionPanel()
         }
 
-        findViewById<MaterialButton>(R.id.closeSelectionPanelButton)?.setOnClickListener {
-            setLandscapeSelectionPanelVisible(false)
+        continueButton.setOnClickListener {
+            if (selectedSeatCount > 0) {
+                Toast.makeText(
+                    this,
+                    getString(R.string.continue_ready, selectedSeatCount),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
         }
 
         selectionSummary.setOnClickListener {
@@ -206,18 +231,51 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleLandscapeSelectionPanel() {
-        findViewById<View>(R.id.landscapeSelectionPanel)?.let { panel ->
-            setLandscapeSelectionPanelVisible(!panel.isVisible)
-        }
+        setLandscapeSelectionPanelExpanded(!selectionPanelExpanded, animate = true)
     }
 
-    private fun setLandscapeSelectionPanelVisible(visible: Boolean) {
-        findViewById<View>(R.id.landscapeSelectionPanel)?.isVisible = visible
+    private fun setLandscapeSelectionPanelExpanded(expanded: Boolean, animate: Boolean) {
+        val container = findViewById<View>(R.id.selectionPanelContainer) ?: return
+        val panel = findViewById<View>(R.id.landscapeSelectionPanel)
+        val toggle = findViewById<MaterialButton>(R.id.selectionPanelButton)
+        selectionPanelExpanded = expanded
+        val hiddenDistance = (container.layoutParams.width - dp(48)).toFloat()
+        val targetTranslation = if (expanded) 0f else hiddenDistance
+        container.animate().cancel()
+        if (animate && ValueAnimator.areAnimatorsEnabled()) {
+            container.animate()
+                .translationX(targetTranslation)
+                .setDuration(if (expanded) PANEL_ENTER_DURATION_MS else PANEL_EXIT_DURATION_MS)
+                .setInterpolator(
+                    if (expanded) DecelerateInterpolator() else AccelerateInterpolator(),
+                )
+                .start()
+        } else {
+            container.translationX = targetTranslation
+        }
+        toggle.setIconResource(
+            if (expanded) R.drawable.ic_chevron_right_24 else R.drawable.ic_chevron_left_24,
+        )
+        toggle.contentDescription = getString(
+            if (expanded) R.string.close_selection_panel else R.string.open_selection_panel,
+        )
+        ViewCompat.setStateDescription(
+            toggle,
+            getString(
+                if (expanded) R.string.selection_panel_expanded
+                else R.string.selection_panel_collapsed,
+            ),
+        )
+        panel.importantForAccessibility = if (expanded) {
+            View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        } else {
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
     }
 
     private fun setLegendExpanded(expanded: Boolean, animate: Boolean) {
         legendExpanded = expanded
-        val hiddenDistance = legendCard.layoutParams.width.toFloat()
+        val hiddenDistance = (legendContainer.layoutParams.width - dp(48)).toFloat()
         val targetTranslation = if (expanded) 0f else hiddenDistance
         legendContainer.animate().cancel()
         if (animate && ValueAnimator.areAnimatorsEnabled()) {
@@ -249,7 +307,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(KEY_LEGEND_EXPANDED, legendExpanded)
+        outState.putBoolean(KEY_SELECTION_PANEL_EXPANDED, selectionPanelExpanded)
         super.onSaveInstanceState(outState)
+    }
+
+    private fun configureQuickFilter(viewId: Int, filter: SeatFilter) {
+        findViewById<Chip>(viewId)?.setOnClickListener { view ->
+            val chip = view as Chip
+            viewModel.setFilter(if (chip.isChecked) filter else SeatFilter.ALL)
+        }
     }
 
     private fun observeState() {
@@ -291,17 +357,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderState(state: CinemaUiState) {
         cinemaMap.submitState(state.seats, state.selectedIds, state.filter)
-        filterButton.text = if (usesLandscapeLayout) {
-            getString(R.string.filter_active_short, state.filter.label)
+        filterButton.text = if (state.filter == SeatFilter.ALL) {
+            getString(R.string.filter_seat_type)
         } else {
-            getString(R.string.filter_active, state.filter.label)
+            getString(R.string.filter_seat_type_active, state.filter.label)
         }
+        updateQuickFilters(state.filter)
 
         val selectedSeats = state.seats
             .filter { it.id in state.selectedIds }
             .sortedWith(compareBy<Seat> { it.row }.thenBy { it.number })
         val total = selectedSeats.sumOf { it.type.price }
         val visibleCount = selectedSeats.count { it.matches(state.filter) }
+        selectedSeatCount = selectedSeats.size
 
         selectionSummary.text = if (selectedSeats.isEmpty()) {
             getString(R.string.no_selection)
@@ -327,10 +395,23 @@ class MainActivity : AppCompatActivity() {
             selectedSeats.size == 1 -> selectedSeats.single().type != SeatType.COUPLE
             else -> false
         }
-        findViewById<MaterialButton>(R.id.selectionPanelButton)?.text =
-            getString(R.string.selected_count_short, selectedSeats.size)
+        findViewById<MaterialButton>(R.id.selectionPanelButton)?.apply {
+            text = selectedSeats.size.toString()
+            contentDescription = getString(
+                if (selectionPanelExpanded) R.string.close_selection_panel
+                else R.string.open_selection_panel,
+            ) + ", " + getString(R.string.selection_summary, selectedSeats.size)
+        }
+        continueButton.isEnabled = selectedSeats.isNotEmpty()
 
         renderSelectionRows(selectedSeats, state.filter)
+    }
+
+    private fun updateQuickFilters(filter: SeatFilter) {
+        findViewById<Chip>(R.id.filterStandardChip)?.isChecked = filter == SeatFilter.STANDARD
+        findViewById<Chip>(R.id.filterVipChip)?.isChecked = filter == SeatFilter.VIP
+        findViewById<Chip>(R.id.filterCoupleChip)?.isChecked = filter == SeatFilter.COUPLE
+        findViewById<Chip>(R.id.filterAvailableChip)?.isChecked = filter == SeatFilter.AVAILABLE
     }
 
     private fun renderSelectionRows(selectedSeats: List<Seat>, filter: SeatFilter) {
@@ -370,7 +451,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener {
                 cinemaMap.focusOnSeat(seat.id)
                 bottomSheetBehavior?.state = BottomSheetBehavior.STATE_COLLAPSED
-                setLandscapeSelectionPanelVisible(false)
+                setLandscapeSelectionPanelExpanded(false, animate = true)
             }
         }
 
@@ -439,8 +520,11 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val KEY_LEGEND_EXPANDED = "legend_expanded"
+        const val KEY_SELECTION_PANEL_EXPANDED = "selection_panel_expanded"
         const val LEGEND_ENTER_DURATION_MS = 220L
         const val LEGEND_EXIT_DURATION_MS = 150L
+        const val PANEL_ENTER_DURATION_MS = 240L
+        const val PANEL_EXIT_DURATION_MS = 180L
     }
 
 }
