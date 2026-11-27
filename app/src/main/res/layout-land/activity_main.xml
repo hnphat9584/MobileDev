@@ -151,32 +151,49 @@
 
             <FrameLayout
                 android:id="@+id/legendContainer"
-                android:layout_width="200dp"
-                android:layout_height="176dp"
+                android:layout_width="220dp"
+                android:layout_height="224dp"
                 android:layout_gravity="end|top"
                 android:layout_marginTop="12dp"
-                android:layout_marginEnd="4dp">
+                android:layout_marginEnd="64dp">
 
-                <com.example.cinemamap.ui.SeatLegendView
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/legendCard"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
+                    android:layout_height="176dp"
+                    android:layout_gravity="bottom"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/surface"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="6dp"
+                    app:strokeColor="@color/surface_variant"
+                    app:strokeWidth="1dp">
+
+                    <com.example.cinemamap.ui.SeatLegendView
+                        android:id="@+id/legendView"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/legendToggleButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="48dp"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:layout_gravity="start|center_vertical"
-                    android:backgroundTint="@android:color/transparent"
-                    android:contentDescription="@string/hide_legend"
+                    android:layout_gravity="end|top"
+                    android:backgroundTint="@color/surface"
+                    android:contentDescription="@string/show_legend"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
-                    android:padding="12dp"
+                    android:text="@string/legend_title"
+                    android:textColor="@color/on_surface"
                     app:icon="@drawable/ic_chevron_right_24"
-                    app:iconPadding="0dp"
-                    app:iconTint="@color/on_surface" />
+                    app:iconGravity="textEnd"
+                    app:iconPadding="6dp"
+                    app:iconSize="18dp"
+                    app:iconTint="@color/on_surface"
+                    app:strokeColor="@color/surface_variant" />
             </FrameLayout>
 
             <com.google.android.material.button.MaterialButton

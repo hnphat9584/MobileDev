@@ -55,8 +55,6 @@ class MainActivityUiTest {
         onView(withId(R.id.filterButton)).check(matches(withText("Loại ghế")))
         onView(withId(R.id.resetButton)).check(matches(withEffectiveVisibility(GONE)))
         onView(withId(R.id.legendCard)).check(matches(isDisplayed()))
-        onView(withId(R.id.legendToggleButton))
-            .check(matches(withContentDescription("Ẩn chú giải")))
     }
 
     @Test
@@ -78,11 +76,11 @@ class MainActivityUiTest {
         onView(withId(R.id.backButton)).check(matches(isDisplayed()))
         onView(withId(R.id.quickFilterGroup)).check(matches(isDisplayed()))
         onView(withId(R.id.filterButton)).check(matches(withText("Loại ghế")))
-        onView(withId(R.id.legendCard)).check(matches(isDisplayed()))
+        onView(withId(R.id.legendCard)).check(matches(withEffectiveVisibility(GONE)))
         onView(withId(R.id.root))
             .check(matches(isAssignableFrom(androidx.coordinatorlayout.widget.CoordinatorLayout::class.java)))
         onView(withId(R.id.legendToggleButton))
-            .check(matches(withContentDescription("Ẩn chú giải")))
+            .check(matches(withContentDescription("Mở chú giải")))
         onView(withId(R.id.selectionPanelButton))
             .check(matches(withContentDescription(containsString("Mở danh sách ghế"))))
         onView(withId(R.id.resetButton)).check(matches(withEffectiveVisibility(GONE)))
@@ -135,10 +133,6 @@ class MainActivityUiTest {
         onView(withId(R.id.selectionSummary)).perform(click())
         shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
         onView(withId(R.id.suggestPairButton)).perform(click())
-        onView(withId(R.id.legendToggleButton)).perform(click())
-        onView(withId(R.id.legendToggleButton))
-            .check(matches(withContentDescription("Mở chú giải")))
-
         RuntimeEnvironment.setQualifiers("w800dp-h400dp-land-xxhdpi")
         scenario.recreate()
 
@@ -148,6 +142,7 @@ class MainActivityUiTest {
         onView(withId(R.id.filterButton)).check(matches(withText("Loại ghế: Ghế VIP")))
         onView(withId(R.id.legendToggleButton))
             .check(matches(withContentDescription("Mở chú giải")))
+        onView(withId(R.id.legendCard)).check(matches(withEffectiveVisibility(GONE)))
         onView(withId(R.id.selectionPanelButton)).perform(click())
         onView(withId(R.id.selectionSummary))
             .check(matches(withText(containsString("Đã chọn 2 ghế"))))

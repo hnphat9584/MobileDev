@@ -56,7 +56,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var resetButton: MaterialButton
     private lateinit var legendContainer: View
     private lateinit var legendCard: View
-    private lateinit var legendToggleButton: MaterialButton
+    private var legendToggleButton: MaterialButton? = null
     private var bottomSheetBehavior: BottomSheetBehavior<LinearLayout>? = null
     private var usesLandscapeLayout = false
     private var legendExpanded = true
@@ -67,7 +67,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        legendExpanded = savedInstanceState?.getBoolean(KEY_LEGEND_EXPANDED, true) ?: true
+        val isLandscape = resources.configuration.orientation ==
+            Configuration.ORIENTATION_LANDSCAPE
+        val restoresLandscapeLegend = isLandscape &&
+            savedInstanceState?.getBoolean(KEY_WAS_LANDSCAPE, false) == true
+        legendExpanded = when {
+            !isLandscape -> true
+            restoresLandscapeLegend -> savedInstanceState
+                ?.getBoolean(KEY_LEGEND_EXPANDED, false) ?: false
+            else -> false
+        }
         selectionPanelExpanded = savedInstanceState
             ?.getBoolean(KEY_SELECTION_PANEL_EXPANDED, false) ?: false
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -147,7 +156,7 @@ class MainActivity : AppCompatActivity() {
                     behavior.isHideable = false
                 }
         }
-        setLegendExpanded(legendExpanded, animate = false)
+        setLegendExpanded(legendExpanded)
         if (usesLandscapeLayout) {
             setLandscapeSelectionPanelExpanded(selectionPanelExpanded, animate = false)
         }
@@ -170,14 +179,16 @@ class MainActivity : AppCompatActivity() {
             ).show()
         }
         cinemaMap.onTransformInteractionStarted = {
-            if (legendExpanded) setLegendExpanded(expanded = false, animate = true)
+            if (legendToggleButton != null && legendExpanded) {
+                setLegendExpanded(expanded = false)
+            }
         }
         cinemaMap.onTransformStateChanged = { transformed ->
             resetButton.isVisible = transformed
         }
 
-        legendToggleButton.setOnClickListener {
-            setLegendExpanded(expanded = !legendExpanded, animate = true)
+        legendToggleButton?.setOnClickListener {
+            setLegendExpanded(expanded = !legendExpanded)
         }
 
         resetButton.setOnClickListener {
@@ -274,29 +285,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setLegendExpanded(expanded: Boolean, animate: Boolean) {
-        legendExpanded = expanded
-        val hiddenDistance = (legendContainer.layoutParams.width - dp(48)).toFloat()
-        val targetTranslation = if (expanded) 0f else hiddenDistance
-        legendContainer.animate().cancel()
-        if (animate && ValueAnimator.areAnimatorsEnabled()) {
-            legendContainer.animate()
-                .translationX(targetTranslation)
-                .setDuration(if (expanded) LEGEND_ENTER_DURATION_MS else LEGEND_EXIT_DURATION_MS)
-                .setInterpolator(
-                    if (expanded) DecelerateInterpolator() else AccelerateInterpolator(),
-                )
-                .start()
-        } else {
-            legendContainer.translationX = targetTranslation
+    private fun setLegendExpanded(expanded: Boolean) {
+        val toggle = legendToggleButton
+        if (toggle == null) {
+            legendExpanded = true
+            legendContainer.translationX = 0f
+            legendCard.visibility = View.VISIBLE
+            return
         }
-
-        legendToggleButton.rotation = if (expanded) 0f else 180f
-        legendToggleButton.contentDescription = getString(
+        legendExpanded = expanded
+        legendCard.visibility = if (expanded) View.VISIBLE else View.GONE
+        toggle.rotation = if (expanded) 90f else 0f
+        toggle.contentDescription = getString(
             if (expanded) R.string.hide_legend else R.string.show_legend,
         )
         ViewCompat.setStateDescription(
-            legendToggleButton,
+            toggle,
             getString(if (expanded) R.string.legend_expanded else R.string.legend_collapsed),
         )
         legendCard.importantForAccessibility = if (expanded) {
@@ -308,6 +312,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(KEY_LEGEND_EXPANDED, legendExpanded)
+        outState.putBoolean(KEY_WAS_LANDSCAPE, usesLandscapeLayout)
         outState.putBoolean(KEY_SELECTION_PANEL_EXPANDED, selectionPanelExpanded)
         super.onSaveInstanceState(outState)
     }
@@ -516,9 +521,8 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val KEY_LEGEND_EXPANDED = "legend_expanded"
+        const val KEY_WAS_LANDSCAPE = "was_landscape"
         const val KEY_SELECTION_PANEL_EXPANDED = "selection_panel_expanded"
-        const val LEGEND_ENTER_DURATION_MS = 220L
-        const val LEGEND_EXIT_DURATION_MS = 150L
         const val PANEL_ENTER_DURATION_MS = 240L
         const val PANEL_EXIT_DURATION_MS = 180L
     }

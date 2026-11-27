@@ -36,6 +36,7 @@
     <string name="legend_selected">Đang chọn</string>
     <string name="legend_booked">Đã đặt</string>
     <string name="legend_locked">Bị khóa</string>
+    <string name="legend_title">Chú thích</string>
     <string name="hide_legend">Ẩn chú giải</string>
     <string name="show_legend">Mở chú giải</string>
     <string name="legend_expanded">Chú giải đang mở</string>
