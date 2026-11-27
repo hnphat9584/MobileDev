@@ -33,6 +33,7 @@ import com.example.cinemamap.model.matches
 import com.example.cinemamap.ui.CinemaMapView
 import com.example.cinemamap.ui.CinemaUiState
 import com.example.cinemamap.ui.CinemaViewModel
+import com.example.cinemamap.ui.toSelectionPresentation
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -364,12 +365,11 @@ class MainActivity : AppCompatActivity() {
         }
         updateQuickFilters(state.filter)
 
-        val selectedSeats = state.seats
-            .filter { it.id in state.selectedIds }
-            .sortedWith(compareBy<Seat> { it.row }.thenBy { it.number })
-        val total = selectedSeats.sumOf { it.type.price }
-        val visibleCount = selectedSeats.count { it.matches(state.filter) }
-        selectedSeatCount = selectedSeats.size
+        val presentation = state.toSelectionPresentation()
+        val selectedSeats = presentation.seats
+        val total = presentation.total
+        val visibleCount = presentation.visibleCount
+        selectedSeatCount = presentation.selectedCount
 
         selectionSummary.text = if (selectedSeats.isEmpty()) {
             getString(R.string.no_selection)
@@ -390,11 +390,7 @@ class MainActivity : AppCompatActivity() {
                 selectedSeats.size,
             )
         }
-        suggestPairButton.isVisible = when {
-            selectedSeats.isEmpty() -> true
-            selectedSeats.size == 1 -> selectedSeats.single().type != SeatType.COUPLE
-            else -> false
-        }
+        suggestPairButton.isVisible = presentation.showPairSuggestion
         findViewById<MaterialButton>(R.id.selectionPanelButton)?.apply {
             text = selectedSeats.size.toString()
             contentDescription = getString(
@@ -402,7 +398,7 @@ class MainActivity : AppCompatActivity() {
                 else R.string.open_selection_panel,
             ) + ", " + getString(R.string.selection_summary, selectedSeats.size)
         }
-        continueButton.isEnabled = selectedSeats.isNotEmpty()
+        continueButton.isEnabled = presentation.canContinue
 
         renderSelectionRows(selectedSeats, state.filter)
     }
