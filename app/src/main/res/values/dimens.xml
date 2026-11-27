@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing: 4dp grid. Inside-group gaps are at most half of between-group gaps. -->
+    <dimen name="space_1">4dp</dimen>
+    <dimen name="space_2">8dp</dimen>
+    <dimen name="space_3">12dp</dimen>
+    <dimen name="space_4">16dp</dimen>
+    <dimen name="space_6">24dp</dimen>
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="row_min">56dp</dimen>
+
+    <!-- Corner radius by component size. -->
+    <dimen name="radius_sm">12dp</dimen>
+    <dimen name="radius_md">16dp</dimen>
+    <dimen name="radius_lg">20dp</dimen>
+    <dimen name="radius_xl">28dp</dimen>
+
+    <!-- Elevation: level_0 flat, level_1 floating (with 1px border). -->
+    <dimen name="elevation_level_1">2dp</dimen>
+    <dimen name="stroke_hairline">1dp</dimen>
+
+    <!-- Icons: 18dp glyph in a 24dp box, 48dp touch target. -->
+    <dimen name="icon_glyph">18dp</dimen>
+    <dimen name="icon_box">24dp</dimen>
+
+    <!-- Component sizes. -->
+    <dimen name="segmented_height">36dp</dimen>
+    <dimen name="button_height">48dp</dimen>
+    <dimen name="sheet_peek_height">120dp</dimen>
+    <dimen name="sheet_handle_width">36dp</dimen>
+    <dimen name="sheet_handle_height">4dp</dimen>
+    <dimen name="inspector_width">320dp</dimen>
+    <dimen name="zoom_pill_width">48dp</dimen>
+    <dimen name="seat_swatch">24dp</dimen>
+    <dimen name="legend_strip_height">32dp</dimen>
+</resources>
