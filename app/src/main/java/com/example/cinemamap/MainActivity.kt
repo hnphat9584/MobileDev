@@ -151,8 +151,8 @@ class MainActivity : AppCompatActivity() {
         clearFilterChip = findViewById(R.id.clearFilterChip)
         emptyFilterCard = findViewById(R.id.emptyFilterCard)
         clearFilterButton = findViewById(R.id.clearFilterButton)
-        legendContainer = findViewById(R.id.legendContainer)
-        legendCard = findViewById(R.id.legendCard)
+        legendContainer = findViewById(R.id.legendContainer) ?: findViewById(R.id.legendStripScroll)
+        legendCard = findViewById(R.id.legendCard) ?: findViewById(R.id.legendStrip)
         legendToggleButton = findViewById(R.id.legendToggleButton)
         usesLandscapeLayout = findViewById<View>(R.id.selectionPanelContainer) != null
         if (!usesLandscapeLayout) {

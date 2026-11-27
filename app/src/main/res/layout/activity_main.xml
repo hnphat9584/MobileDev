@@ -78,7 +78,7 @@
         <include layout="@layout/view_filter_chips" />
 
         <HorizontalScrollView
-            android:id="@+id/legendContainer"
+            android:id="@+id/legendStripScroll"
             android:layout_width="match_parent"
             android:layout_height="32dp"
             android:background="@color/surface"
@@ -87,7 +87,7 @@
             android:scrollbars="none">
 
             <com.example.cinemamap.ui.SeatLegendView
-                android:id="@+id/legendCard"
+                android:id="@+id/legendStrip"
                 android:layout_width="450dp"
                 android:layout_height="32dp" />
         </HorizontalScrollView>

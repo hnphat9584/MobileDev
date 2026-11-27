@@ -54,7 +54,7 @@ class MainActivityUiTest {
         onView(withId(R.id.filterButton)).check(matches(isDisplayed()))
         onView(withId(R.id.filterButton)).check(matches(withText("Loại ghế")))
         onView(withId(R.id.resetButton)).check(matches(withEffectiveVisibility(GONE)))
-        onView(withId(R.id.legendCard)).check(matches(isDisplayed()))
+        onView(withId(R.id.legendStrip)).check(matches(isDisplayed()))
     }
 
     @Test
@@ -163,6 +163,29 @@ class MainActivityUiTest {
         onView(withId(R.id.selectionPanelButton)).perform(click())
         onView(withId(R.id.selectionSummary))
             .check(matches(withText(containsString("Đã chọn 2 ghế"))))
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w800dp-h400dp-land-xxhdpi")
+    fun `landscape state survives recreation into portrait without crashing`() {
+        onView(withId(R.id.filterVipChip)).perform(click())
+        onView(withId(R.id.selectionPanelButton)).perform(click())
+        onView(withId(R.id.suggestPairButton)).perform(click())
+        onView(withId(R.id.selectionSummary))
+            .check(matches(withText(containsString("Đã chọn 2 ghế"))))
+
+        RuntimeEnvironment.setQualifiers("w400dp-h800dp-port-xxhdpi")
+        scenario.recreate()
+
+        onView(withId(R.id.bottomSheet)).check(matches(isDisplayed()))
+        onView(withId(R.id.filterVipChip)).check(matches(isChecked()))
+        onView(withId(R.id.selectionSummary))
+            .check(matches(withText(containsString("Đã chọn 2 ghế"))))
+
+        RuntimeEnvironment.setQualifiers("w800dp-h400dp-land-xxhdpi")
+        scenario.recreate()
+
+        onView(withId(R.id.filterVipChip)).check(matches(isChecked()))
     }
 
     @Test
