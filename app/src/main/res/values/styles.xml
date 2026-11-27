@@ -105,4 +105,13 @@
         <item name="android:padding">0dp</item>
         <item name="rippleColor">@color/border_subtle</item>
     </style>
+
+    <!-- Independent level_1 circular surface for map camera controls. -->
+    <style name="Widget.Cinema.ZoomButton" parent="Widget.Cinema.IconButton">
+        <item name="backgroundTint">@color/surface_raised</item>
+        <item name="strokeColor">@color/border_subtle</item>
+        <item name="strokeWidth">@dimen/stroke_hairline</item>
+        <item name="cornerRadius">@dimen/radius_full</item>
+        <item name="android:elevation">@dimen/elevation_level_1</item>
+    </style>
 </resources>

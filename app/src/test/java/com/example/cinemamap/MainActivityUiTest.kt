@@ -69,6 +69,29 @@ class MainActivityUiTest {
     }
 
     @Test
+    fun `zoom controls are three separate circular touch targets`() {
+        scenario.onActivity { activity ->
+            val controls = activity.findViewById<LinearLayout>(R.id.zoomControls)
+            val expectedTarget = activity.resources.getDimensionPixelSize(R.dimen.touch_target)
+            val expectedGap = activity.resources.getDimensionPixelSize(R.dimen.space_2)
+            val expectedElevation = activity.resources.getDimension(R.dimen.elevation_level_1)
+
+            assertEquals(3, controls.childCount)
+            assertEquals(null, controls.background)
+            for (index in 0 until controls.childCount) {
+                val button = controls.getChildAt(index)
+                assertEquals(expectedTarget, button.width)
+                assertEquals(expectedTarget, button.height)
+                assertEquals(expectedElevation, button.elevation, 0.01f)
+                if (index > 0) {
+                    val previous = controls.getChildAt(index - 1)
+                    assertEquals(expectedGap, button.top - previous.bottom)
+                }
+            }
+        }
+    }
+
+    @Test
     fun `seat types and available-only combine and survive recreation`() {
         onView(withId(R.id.filterVipButton)).perform(click())
         onView(withId(R.id.filterStandardButton)).perform(click())

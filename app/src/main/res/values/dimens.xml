@@ -14,6 +14,7 @@
     <dimen name="radius_md">16dp</dimen>
     <dimen name="radius_lg">20dp</dimen>
     <dimen name="radius_xl">28dp</dimen>
+    <dimen name="radius_full">24dp</dimen>
 
     <!-- Elevation: level_0 flat, level_1 floating (with 1px border). -->
     <dimen name="elevation_level_1">2dp</dimen>
@@ -31,7 +32,6 @@
     <dimen name="sheet_handle_width">36dp</dimen>
     <dimen name="sheet_handle_height">4dp</dimen>
     <dimen name="inspector_width">320dp</dimen>
-    <dimen name="zoom_pill_width">48dp</dimen>
     <dimen name="seat_swatch">24dp</dimen>
     <dimen name="legend_strip_height">32dp</dimen>
 </resources>

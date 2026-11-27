@@ -99,7 +99,7 @@
 
             <include
                 layout="@layout/view_zoom_controls"
-                android:layout_width="@dimen/zoom_pill_width"
+                android:layout_width="@dimen/touch_target"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|end"
                 android:layout_margin="@dimen/space_4" />
