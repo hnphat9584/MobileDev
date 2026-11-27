@@ -121,6 +121,89 @@ mà ở cách phân cấp nội dung và giữ luồng ra quyết định luôn 
   mode.
 - CTA chưa thể hiện các trạng thái vô hiệu, đang xử lý và lỗi.
 
+## Nguồn tham khảo: BoardUI / shadcn-ui
+
+Ngày kiểm tra repo: 27/11/2026.
+
+Repo được đọc ở chế độ chỉ đọc qua PowerShell Windows tại
+`\\wsl.localhost\Ubuntu-24.04\home\hnphat\personal-ref\ui`; không chạy lệnh trong WSL
+và không sửa repo tham khảo. Nội dung repo là thư viện `shadcn/ui` cho React, Radix UI và
+Tailwind. Không tìm thấy chuỗi hoặc source trực tiếp của màn hình rạp phim trong repo, nên
+ảnh tham khảo là một cách phối các component chứ không phải một block có thể mang nguyên
+sang Android.
+
+### Những nguyên tắc nên chuyển sang Android
+
+1. **Semantic tokens thay cho màu cứng**
+   - Repo tách `background`, `foreground`, `card`, `primary`, `secondary`, `muted`,
+     `accent`, `border`, `ring` và các màu tương ứng cho dark mode.
+   - Ứng dụng nên ánh xạ tư duy này sang `colors.xml`, `values-night` và các token theo vai
+     trò. Không chép trực tiếp giá trị OKLCH hoặc raw hex từ web.
+
+2. **Component có variant và state rõ ràng**
+   - Button có các vai trò primary, secondary, outline, ghost và destructive; đồng thời có
+     disabled, loading, focus và pressed state.
+   - Android nên giữ một CTA chính `Tiếp tục`, dùng outline/tonal cho hành động phụ và
+     ghost/icon cho hành động rất nhẹ. Không để hai nút cùng cấp độ thị giác.
+
+3. **Card được cấu tạo theo vai trò, không chỉ là một box bo góc**
+   - Cấu trúc `Header / Title / Description / Action / Content / Footer` giúp mỗi card có
+     thứ bậc rõ ràng.
+   - Panel ghế đã chọn có thể áp dụng cấu trúc này: tiêu đề và số lượng ở header, danh sách
+     trong content, tổng tiền và CTA ở footer cố định.
+
+4. **Drawer và Sheet dùng cùng một mô hình nội dung**
+   - BoardUI thay đổi hướng xuất hiện theo viewport nhưng giữ nguyên header, content và
+     footer.
+   - Đây là mẫu phù hợp cho bottom sheet ở portrait và side panel ở landscape: chỉ đổi
+     container, không tạo hai nguồn state hoặc hai phiên bản nội dung khác nhau.
+
+5. **Toggle group phù hợp với bộ lọc loại ghế**
+   - Hàng chip `Thường 75K / VIP 95K / Đôi 220K / Chỉ ghế trống` trong ảnh vừa cho biết
+     loại/giá, vừa đóng vai trò điều khiển lọc.
+   - Có thể cân nhắc pattern này ở landscape đủ rộng để giảm nhu cầu mở menu và giảm phần
+     chú giải loại ghế. Nếu dùng, cần một nhãn nhóm `Loại ghế` hoặc accessibility group
+     name; không để người dùng phải đoán đây là bộ lọc.
+   - Ở portrait hoặc chiều rộng hẹp, vẫn dùng trigger `Loại ghế` theo D-03 thay vì ép chip
+     co nhỏ hoặc tạo cuộn ngang ở cấp màn hình.
+
+6. **Spacing, radius và icon là một hệ thống**
+   - Repo dùng một radius gốc để suy ra nhiều cấp và giữ icon cùng họ, cùng kích thước.
+   - Android nên có spacing 4/8dp, radius tokens và một họ vector icon thống nhất; tránh
+     chỉnh padding, corner và stroke riêng cho từng control.
+
+7. **Vùng chạm có thể lớn hơn hình ảnh hiển thị**
+   - BoardUI có utility mở rộng touch target cho thiết bị coarse-pointer.
+   - Trên Android, icon có thể nhỏ 20–24dp nhưng container chạm vẫn phải ít nhất 48dp.
+     Quy tắc này đặc biệt áp dụng cho bỏ ghế, thu gọn panel và zoom/reset.
+
+### Ánh xạ pattern BoardUI sang ứng dụng
+
+| Pattern BoardUI | Cách dùng trên Android | Khu vực áp dụng |
+|---|---|---|
+| Semantic color tokens | Resource màu theo vai trò và `values-night` | Toàn ứng dụng, Canvas và XML dùng chung palette |
+| Button variants | MaterialButton styles theo mức độ ưu tiên | `Tiếp tục`, `Loại ghế`, reset và hành động phụ |
+| Card composition | MaterialCardView có header/content/footer rõ ràng | Panel ghế đã chọn và chú giải |
+| Drawer / Sheet composition | BottomSheetBehavior ở portrait, side panel ở landscape | Danh sách ghế đã chọn dùng cùng state source |
+| Toggle group / choice chips | ChipGroup hoặc control tương đương với single/multi-select rõ ràng | Bộ lọc loại ghế khi đủ chiều rộng |
+| Separator | Divider dùng tiết chế để phân khu vực, không bọc mọi nội dung | Header, danh sách ghế và footer tổng tiền |
+| Icon-only button state | Vector icon, content description và selected/expanded state | Back, bỏ ghế, thu gọn panel/chú giải |
+
+### Những chi tiết không mang nguyên từ BoardUI sang Android
+
+- Button mặc định trong source chỉ cao khoảng 36–40px; Android vẫn phải đạt vùng chạm
+  48dp.
+- Hover state, con trỏ chuột và focus ring web không thay thế ripple, pressed state và
+  accessibility semantics của Android.
+- Sheet web dùng thời lượng mở/đóng tương đối dài; animation Android phải dựa vào khoảng
+  cách và ngữ cảnh, đồng thời tôn trọng reduced motion.
+- Không đưa dependency React, Radix hoặc Tailwind vào dự án Android; chỉ học composition,
+  token và state model.
+- Không biến mọi phần thành card. Canvas ghế vẫn là bề mặt chính và chỉ các nhóm có ranh
+  giới chức năng thật sự mới cần surface riêng.
+- Hàng chip trong ảnh là ứng viên cho landscape, chưa thay thế quyết định D-03 cho mọi
+  kích thước màn hình.
+
 ## Backlog đề xuất
 
 | ID | Ưu tiên | Đề xuất | Tiêu chí chấp nhận chính |
@@ -140,6 +223,10 @@ mà ở cách phân cấp nội dung và giữ luồng ra quyết định luôn 
 | UI-13 | P2 | Thêm micro-interaction có mục đích | Chọn/bỏ ghế phản hồi trong khoảng 100ms; panel cập nhật không giật layout; tôn trọng reduced motion |
 | UI-14 | P0 | Bỏ rail công cụ landscape | Back nằm trong header; lựa chọn ghế nằm trong panel; `Toàn cảnh` là overlay theo trạng thái; chiều rộng rail được trả cho Canvas |
 | UI-15 | P1 | Đặt tên có ngữ cảnh cho bộ lọc | Trigger mặc định là `Loại ghế`; `Tất cả` chỉ xuất hiện trong menu; trạng thái lọc vẫn hiểu được ở kích thước hẹp và với screen reader |
+| UI-16 | P1 | Chuẩn hóa semantic token theo tư duy BoardUI | Light/dark dùng chung tên vai trò; Canvas và XML không tự định nghĩa palette riêng; tương phản được kiểm tra theo cặp foreground/background |
+| UI-17 | P1 | Chuẩn hóa variant và state cho control | Primary/secondary/outline/icon có vai trò rõ; mọi control có pressed, disabled và accessibility state; touch target Android đạt 48dp |
+| UI-18 | P1 | Dùng cùng composition cho bottom sheet và side panel | Header, danh sách, tổng tiền và CTA được tái sử dụng về cấu trúc và state; chỉ container thay đổi theo orientation |
+| UI-19 | P2 | Thử nghiệm chip loại ghế ở landscape rộng | Chip thể hiện loại/giá và trạng thái chọn rõ ràng; có group label; tự chuyển về trigger `Loại ghế` khi không đủ chỗ; không tạo scroll ngang toàn màn hình |
 
 ## Hướng bố cục mục tiêu
 
