@@ -17,6 +17,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.cinemamap.ui.CinemaMapView
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -163,6 +164,40 @@ class MainActivityUiTest {
         onView(withId(R.id.selectionPanelButton)).perform(click())
         onView(withId(R.id.selectionSummary))
             .check(matches(withText(containsString("Đã chọn 2 ghế"))))
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h800dp-port-xxhdpi")
+    fun `two quick taps near seat edges select exactly the touched seats`() {
+        scenario.onActivity { activity ->
+            val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
+            // Near the right/bottom edge of E7, then immediately E8 (well inside double-tap time).
+            tap(map, map.screenPointInSeat("E7", 0.92f, 0.92f)!!, downTime = 0L)
+            tap(map, map.screenPointInSeat("E8", 0.1f, 0.5f)!!, downTime = 80L)
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+
+        onView(withId(R.id.selectionSummary))
+            .check(matches(withText(containsString("Đã chọn 2 ghế"))))
+        scenario.onActivity { activity ->
+            val list = activity.findViewById<android.widget.LinearLayout>(R.id.selectionList)
+            assertEquals(2, list.childCount)
+            assertTrue(list.getChildAt(0).contentDescription.contains("E7"))
+            assertTrue(list.getChildAt(1).contentDescription.contains("E8"))
+        }
+    }
+
+    private fun tap(view: android.view.View, point: com.example.cinemamap.model.Point2, downTime: Long) {
+        val down = android.view.MotionEvent.obtain(
+            downTime, downTime, android.view.MotionEvent.ACTION_DOWN, point.x, point.y, 0,
+        )
+        val up = android.view.MotionEvent.obtain(
+            downTime, downTime + 40L, android.view.MotionEvent.ACTION_UP, point.x, point.y, 0,
+        )
+        view.dispatchTouchEvent(down)
+        view.dispatchTouchEvent(up)
+        down.recycle()
+        up.recycle()
     }
 
     @Test

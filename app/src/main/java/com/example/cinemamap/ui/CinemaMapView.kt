@@ -27,6 +27,7 @@ import com.example.cinemamap.model.CoordinateMath
 import com.example.cinemamap.model.Point2
 import com.example.cinemamap.model.Seat
 import com.example.cinemamap.model.SeatFilter
+import com.example.cinemamap.model.SeatHitTester
 import com.example.cinemamap.model.SeatStatus
 import com.example.cinemamap.model.SeatType
 import com.example.cinemamap.model.matches
@@ -232,7 +233,9 @@ class CinemaMapView @JvmOverloads constructor(
                 return true
             }
 
-            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+            // Selection runs on onSingleTapUp (double-tap detection is disabled below) so two
+            // quick taps on neighbouring seats are both delivered instead of being merged.
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
                 performClick()
                 if (isPortrait && minimapRect.contains(e.x, e.y)) {
                     resetView()
@@ -256,7 +259,7 @@ class CinemaMapView @JvmOverloads constructor(
                 return true
             }
         },
-    )
+    ).apply { setOnDoubleTapListener(null) }
 
     fun submitState(
         seats: List<Seat>,
@@ -294,6 +297,19 @@ class CinemaMapView @JvmOverloads constructor(
             abs(scale - defaultScale) < SCALE_EPSILON &&
             abs(offsetX - defaultOffsetX) < OFFSET_EPSILON &&
             abs(offsetY - defaultOffsetY) < OFFSET_EPSILON
+
+    /** Screen position of a world point inside a seat; used by UI tests to tap real seats. */
+    internal fun screenPointInSeat(seatId: String, fractionX: Float, fractionY: Float): Point2? {
+        val bounds = seats.firstOrNull { it.id == seatId }?.bounds ?: return null
+        return CoordinateMath.worldToScreen(
+            Point2(
+                bounds.left + (bounds.right - bounds.left) * fractionX,
+                bounds.top + (bounds.bottom - bounds.top) * fractionY,
+            ),
+            scale,
+            Point2(offsetX, offsetY),
+        )
+    }
 
     fun focusOnSeat(seatId: String) {
         val seat = seats.firstOrNull { it.id == seatId } ?: return
@@ -460,11 +476,8 @@ class CinemaMapView @JvmOverloads constructor(
             scale = scale,
             offset = Point2(offsetX, offsetY),
         )
-        val toleranceDp = if (shouldZoomBeforeSelection) 4f else 10f
-        val tolerance = toleranceDp * density / scale
-        return seats.asReversed().firstOrNull { seat ->
-            seat.bounds.contains(world.x, world.y, tolerance)
-        }
+        val tolerance = TOUCH_SLOP_DP * density / scale
+        return SeatHitTester.findSeat(seats, world.x, world.y, tolerance)
     }
 
     private fun calculateDefaultTransform(w: Int, h: Int) {
@@ -624,6 +637,7 @@ class CinemaMapView @JvmOverloads constructor(
         const val COUPLE_LABEL = "GHẾ ĐÔI"
         const val LIGHT_START_ALPHA = 36
         const val ZONE_ALPHA = 20
+        const val TOUCH_SLOP_DP = 8f
         const val MIN_SELECTABLE_SEAT_DP = 28f
         const val MIN_FOCUSED_SEAT_DP = 32f
         const val LABEL_DETAIL_THRESHOLD_DP = 22f
