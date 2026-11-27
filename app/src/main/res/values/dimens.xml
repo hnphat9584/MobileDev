@@ -18,6 +18,7 @@
     <!-- Elevation: level_0 flat, level_1 floating (with 1px border). -->
     <dimen name="elevation_level_1">2dp</dimen>
     <dimen name="stroke_hairline">1dp</dimen>
+    <dimen name="stroke_thin">0.5dp</dimen>
 
     <!-- Icons: 18dp glyph in a 24dp box, 48dp touch target. -->
     <dimen name="icon_glyph">18dp</dimen>
