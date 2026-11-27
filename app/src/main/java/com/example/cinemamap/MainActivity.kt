@@ -201,14 +201,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * BottomSheetBehavior lays the sheet out against the full parent height (ignoring padding),
-     * so the navigation bar inset is added to the sheet itself: as padding and to the peek.
+     * The sheet reaches under the navigation bar. The inset is added to the peek and to the
+     * footer padding, so the opaque footer also covers the area behind the navigation bar and
+     * list rows never show through below the Continue button.
      */
     private fun applySheetInsets(bottomInset: Int) {
-        val sheet = findViewById<View>(R.id.bottomSheet) ?: return
         val behavior = bottomSheetBehavior ?: return
         sheetBottomInset = bottomInset
-        sheet.updatePadding(bottom = bottomInset)
+        findViewById<View>(R.id.selectionFooter).updatePadding(
+            bottom = resources.getDimensionPixelSize(R.dimen.space_2) + bottomInset,
+        )
         behavior.peekHeight = resources.getDimensionPixelSize(R.dimen.sheet_peek_height) + bottomInset
     }
 
