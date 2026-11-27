@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Short in-app notice ("Ghế F5 đã được đặt", "Ghế K1-2 đang bị khoá", ...). A system Toast is drawn
+    by Android and cannot be styled, so on the warm page it blended in. This uses the same raised
+    surface as the no-result message: white, 0.5dp border_default outline, 20dp corners, level 1.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/seatNotice"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top|center_horizontal"
+    android:layout_marginHorizontal="@dimen/notice_side_clearance"
+    android:layout_marginTop="@dimen/space_3"
+    android:accessibilityLiveRegion="polite"
+    android:background="@drawable/bg_empty_state"
+    android:elevation="@dimen/elevation_level_1"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/touch_target"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/space_4"
+    android:paddingVertical="@dimen/space_2"
+    android:visibility="gone">
+
+    <ImageView
+        android:id="@+id/seatNoticeIcon"
+        android:layout_width="@dimen/icon_glyph"
+        android:layout_height="@dimen/icon_glyph"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_lucide_x"
+        app:tint="@color/text_secondary" />
+
+    <TextView
+        android:id="@+id/seatNoticeText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_3"
+        android:maxWidth="@dimen/notice_max_text_width"
+        android:textAppearance="@style/TextAppearance.Cinema.Body" />
+</LinearLayout>

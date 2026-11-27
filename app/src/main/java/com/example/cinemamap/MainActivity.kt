@@ -12,8 +12,9 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
-import android.widget.Toast
+import android.widget.ImageView
 import androidx.activity.viewModels
+import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -57,6 +58,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var activeFilterRow: View
     private lateinit var activeFilterText: TextView
     private lateinit var emptyState: View
+    private lateinit var noticeView: View
+    private lateinit var noticeIcon: ImageView
+    private lateinit var noticeText: TextView
     private lateinit var selectionSummary: TextView
     private lateinit var selectionDetail: TextView
     private lateinit var selectionList: LinearLayout
@@ -80,6 +84,7 @@ class MainActivity : AppCompatActivity() {
     private var sheetSlideOffset = 0f
     private var mapTransformed = false
     private var mapCoveredBottom = 0
+    private var cinemaMapRightInset = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,6 +109,9 @@ class MainActivity : AppCompatActivity() {
         activeFilterRow = findViewById(R.id.activeFilterRow)
         activeFilterText = findViewById(R.id.activeFilterText)
         emptyState = findViewById(R.id.emptyState)
+        noticeView = findViewById(R.id.seatNotice)
+        noticeIcon = findViewById(R.id.seatNoticeIcon)
+        noticeText = findViewById(R.id.seatNoticeText)
         selectionSummary = findViewById(R.id.selectionSummary)
         selectionDetail = findViewById(R.id.selectionDetail)
         selectionList = findViewById(R.id.selectionList)
@@ -268,11 +276,7 @@ class MainActivity : AppCompatActivity() {
 
         cinemaMap.onSeatTapped = ::handleSeatTap
         cinemaMap.onOverviewSeatFocused = { seat ->
-            Toast.makeText(
-                this,
-                getString(R.string.zoomed_to_select, seat.id),
-                Toast.LENGTH_SHORT,
-            ).show()
+            showNotice(R.drawable.ic_lucide_info, getString(R.string.zoomed_to_select, seat.id))
         }
         cinemaMap.onTransformStateChanged = { transformed ->
             resetButton.isEnabled = transformed
@@ -302,21 +306,22 @@ class MainActivity : AppCompatActivity() {
 
         suggestPairButton.setOnClickListener {
             val recommendation = viewModel.suggestPair()
-            val message = if (recommendation.isEmpty()) {
-                getString(R.string.suggestion_unavailable)
+            // A found pair is already visible on the map and in the sheet; only a miss needs words.
+            if (recommendation.isEmpty()) {
+                showNotice(R.drawable.ic_lucide_info, getString(R.string.suggestion_unavailable))
             } else {
-                getString(R.string.suggestion_applied, recommendation.joinToString(", ") { it.id })
+                suggestPairButton.announceForAccessibility(
+                    getString(R.string.suggestion_applied, recommendation.joinToString(", ") { it.id }),
+                )
             }
-            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         }
 
         continueButton.setOnClickListener {
             if (selectedSeatCount > 0) {
-                Toast.makeText(
-                    this,
+                showNotice(
+                    R.drawable.ic_lucide_info,
                     getString(R.string.continue_ready, selectedSeatCount),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                )
             }
         }
 
@@ -347,7 +352,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.zoomControls).updateLayoutParams<ViewGroup.MarginLayoutParams> {
             marginEnd = if (expanded) inspectorSpace else edge
         }
-        cinemaMap.setViewportInsets(if (expanded) inspectorSpace else 0, 0)
+        cinemaMapRightInset = if (expanded) inspectorSpace else 0
+        cinemaMap.setViewportInsets(cinemaMapRightInset, 0)
 
         panel.animate().cancel()
         if (animate && ValueAnimator.areAnimatorsEnabled()) {
@@ -421,6 +427,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         legendPopup?.dismiss()
+        noticeView.removeCallbacks(hideNotice)
         super.onDestroy()
     }
 
@@ -433,15 +440,50 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleSeatTap(seat: Seat) {
-        val message = when (seat.status) {
-            SeatStatus.AVAILABLE -> {
-                viewModel.toggleSeat(seat)
-                return
-            }
-            SeatStatus.BOOKED -> getString(R.string.seat_booked, seat.id)
-            SeatStatus.LOCKED -> getString(R.string.seat_locked, seat.id)
+        when (seat.status) {
+            SeatStatus.AVAILABLE -> viewModel.toggleSeat(seat)
+            SeatStatus.BOOKED ->
+                showNotice(R.drawable.ic_lucide_x, getString(R.string.seat_booked, seat.id))
+            SeatStatus.LOCKED ->
+                showNotice(R.drawable.ic_lucide_lock, getString(R.string.seat_locked, seat.id))
         }
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * Shows a short message on the in-app notice surface (same raised card as the no-result
+     * message) at the top of the visible map. It pops in, stays [NOTICE_VISIBLE_MS] and fades out.
+     * A new message replaces the current one and restarts the timer.
+     */
+    private fun showNotice(@DrawableRes icon: Int, message: String) {
+        noticeIcon.setImageResource(icon)
+        noticeText.text = message
+        // Centre the card in the part of the map that the landscape inspector leaves visible.
+        noticeView.translationX = -cinemaMapRightInset / 2f
+        noticeView.removeCallbacks(hideNotice)
+        noticeView.animate().cancel()
+        val wasVisible = noticeView.isVisible && noticeView.alpha == 1f
+        noticeView.isVisible = true
+        if (!wasVisible && ValueAnimator.areAnimatorsEnabled()) {
+            noticeView.alpha = 0f
+            noticeView.scaleX = POP_START_SCALE
+            noticeView.scaleY = POP_START_SCALE
+            noticeView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(POP_DURATION_MS).start()
+        } else {
+            noticeView.alpha = 1f
+            noticeView.scaleX = 1f
+            noticeView.scaleY = 1f
+        }
+        noticeView.postDelayed(hideNotice, NOTICE_VISIBLE_MS)
+    }
+
+    private val hideNotice = Runnable {
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            noticeView.animate().alpha(0f).setDuration(LEGEND_FADE_MS)
+                .withEndAction { noticeView.isVisible = false }
+                .start()
+        } else {
+            noticeView.isVisible = false
+        }
     }
 
     private fun renderState(state: CinemaUiState) {
@@ -570,5 +612,6 @@ class MainActivity : AppCompatActivity() {
         const val POP_START_SCALE = 0.96f
         const val POP_DURATION_MS = 160L
         const val LEGEND_FADE_MS = 180L
+        const val NOTICE_VISIBLE_MS = 2500L
     }
 }

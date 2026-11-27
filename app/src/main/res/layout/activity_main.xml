@@ -96,6 +96,8 @@
                 android:importantForAccessibility="yes" />
 
             <include layout="@layout/view_empty_state" />
+
+            <include layout="@layout/view_seat_notice" />
         </FrameLayout>
     </LinearLayout>
 

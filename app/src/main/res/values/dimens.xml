@@ -32,6 +32,9 @@
     <dimen name="sheet_handle_width">36dp</dimen>
     <dimen name="sheet_handle_height">4dp</dimen>
     <dimen name="inspector_width">320dp</dimen>
+    <!-- Keeps the centred notice clear of the 48dp zoom column (16dp edge + 48dp + 8dp gap). -->
+    <dimen name="notice_side_clearance">72dp</dimen>
+    <dimen name="notice_max_text_width">220dp</dimen>
     <dimen name="seat_swatch">24dp</dimen>
     <dimen name="legend_strip_height">32dp</dimen>
 </resources>

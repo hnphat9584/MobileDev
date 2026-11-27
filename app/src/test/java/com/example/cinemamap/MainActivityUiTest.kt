@@ -197,6 +197,24 @@ class MainActivityUiTest {
     }
 
     @Test
+    fun `tapping a booked seat shows the in-app notice, then it hides itself`() {
+        onView(withId(R.id.seatNotice)).check(matches(withEffectiveVisibility(GONE)))
+        scenario.onActivity { activity ->
+            val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
+            // A6 is booked in the mock data (every fifth seat).
+            tap(map, map.screenPointInSeat("A6", 0.5f, 0.5f)!!, downTime = 0L)
+        }
+        idle()
+
+        onView(withId(R.id.seatNotice)).check(matches(isDisplayed()))
+        onView(withId(R.id.seatNoticeText)).check(matches(withText("Ghế A6 đã được đặt")))
+        onView(withId(R.id.selectionSummary)).check(matches(withText("Chưa chọn ghế")))
+
+        shadowOf(Looper.getMainLooper()).idleFor(3, TimeUnit.SECONDS)
+        onView(withId(R.id.seatNotice)).check(matches(withEffectiveVisibility(GONE)))
+    }
+
+    @Test
     fun `two quick taps near seat edges select exactly the touched seats`() {
         scenario.onActivity { activity ->
             val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)

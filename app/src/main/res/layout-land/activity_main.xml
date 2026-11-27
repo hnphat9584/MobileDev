@@ -97,6 +97,8 @@
 
             <include layout="@layout/view_empty_state" />
 
+            <include layout="@layout/view_seat_notice" />
+
             <include
                 layout="@layout/view_zoom_controls"
                 android:layout_width="@dimen/touch_target"
