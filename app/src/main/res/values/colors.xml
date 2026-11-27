@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1E1B4B</color>
+    <color name="primary_dark">#0F0F23</color>
+    <color name="secondary">#CA8A04</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_variant">#E2E8F0</color>
+    <color name="on_surface">#0F172A</color>
+    <color name="on_surface_muted">#475569</color>
+    <color name="on_primary_muted">#E2E8F0</color>
+    <color name="map_background">#F6F5F2</color>
+    <color name="map_room">#FFFFFF</color>
+    <color name="map_screen">#1E1B4B</color>
+    <color name="map_on_screen">#FFFFFF</color>
+    <color name="map_text">#0F172A</color>
+    <color name="map_seat_label">#0F172A</color>
+    <color name="map_selected_label">#0F172A</color>
+    <color name="map_locked_label">#FFFFFF</color>
+    <color name="map_aisle">#E2E8F0</color>
+    <color name="seat_standard">#E2E8F0</color>
+    <color name="seat_vip">#E2E8F0</color>
+    <color name="seat_couple">#E2E8F0</color>
+    <color name="seat_booked">#94A3B8</color>
+    <color name="seat_locked">#1E293B</color>
+    <color name="seat_selected">#CA8A04</color>
+    <color name="seat_selected_border">#713F12</color>
+    <color name="seat_locked_border">#0F172A</color>
+    <color name="seat_border">#64748B</color>
+</resources>
+

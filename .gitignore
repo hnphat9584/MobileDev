@@ -1,0 +1,16 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+/.kotlin/
+/.codex-attachments/
+/tmp/
+/build/
+/app/build/
+/captures/
+/build/verification/
+**/build/outputs/roborazzi-comparison/
+**/__pycache__/
+*.pyc
+.DS_Store
+

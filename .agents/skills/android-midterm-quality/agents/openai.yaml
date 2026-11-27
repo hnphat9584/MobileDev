@@ -1,0 +1,7 @@
+interface:
+  display_name: "Android Midterm Quality"
+  short_description: "Kiểm chứng rubric và chất lượng bài thi Android"
+  default_prompt: "Use $android-midterm-quality to verify this Android midterm project against its rubric and evidence gates."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,258 @@
+<div id="cinema-landscape-layout">
+  <style>
+    #cinema-landscape-layout {
+      --app-bg: light-dark(#e7eef0, #10191d);
+      --surface: light-dark(#fffaf2, #1b2529);
+      --panel: light-dark(#f8f2fa, #241f28);
+      --ink: light-dark(#142126, #eef6f7);
+      --muted-ink: light-dark(#53646b, #a9bbc1);
+      --brand: light-dark(#0b5c73, #71c5dc);
+      --brand-ink: light-dark(#ffffff, #07242c);
+      --seat: light-dark(#90cdf4, #3d7799);
+      --seat-vip: light-dark(#f4b942, #c58c20);
+      --seat-selected: light-dark(#4ade80, #3fbb70);
+      --line: light-dark(#cbd7dc, #34464d);
+      color: var(--ink);
+    }
+    #cinema-landscape-layout .stage {
+      min-height: 430px;
+      display: grid;
+      place-items: center;
+      padding: 20px 12px 62px;
+    }
+    #cinema-landscape-layout .device {
+      width: min(100%, 820px);
+      aspect-ratio: 2 / 1;
+      min-height: 330px;
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      overflow: hidden;
+      border-radius: 22px;
+      background: var(--app-bg);
+      box-shadow: 0 16px 42px color-mix(in srgb, var(--ink) 16%, transparent);
+      color: var(--ink);
+    }
+    #cinema-landscape-layout .rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 7px;
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+    #cinema-landscape-layout .rail button {
+      width: 44px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: inherit;
+      display: grid;
+      place-items: center;
+    }
+    #cinema-landscape-layout .rail button.is-active {
+      background: color-mix(in srgb, var(--brand-ink) 18%, transparent);
+    }
+    #cinema-landscape-layout .rail .spacer { flex: 1; }
+    #cinema-landscape-layout .phone-main {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    #cinema-landscape-layout .topline {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    #cinema-landscape-layout .topline strong { font-weight: 500; }
+    #cinema-landscape-layout .topline span {
+      color: var(--muted-ink);
+      margin-left: auto;
+    }
+    #cinema-landscape-layout .map-wrap {
+      position: relative;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 10px 14px;
+      overflow: hidden;
+    }
+    #cinema-landscape-layout .room {
+      width: min(76%, 470px);
+      aspect-ratio: 1.1 / 1;
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 11px 14px;
+      display: grid;
+      grid-template-rows: 20px minmax(0, 1fr);
+      gap: 9px;
+    }
+    #cinema-landscape-layout .screen {
+      width: 72%;
+      justify-self: center;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: var(--brand);
+      color: var(--brand-ink);
+      font-size: 11px;
+      font-weight: 500;
+    }
+    #cinema-landscape-layout .seat-grid {
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      gap: 3px 4px;
+      min-height: 0;
+    }
+    #cinema-landscape-layout .seat {
+      min-width: 0;
+      min-height: 0;
+      border-radius: 3px;
+      background: var(--seat);
+    }
+    #cinema-landscape-layout .seat.vip { background: var(--seat-vip); }
+    #cinema-landscape-layout .seat.selected { background: var(--seat-selected); }
+    #cinema-landscape-layout .map-note {
+      position: absolute;
+      right: 14px;
+      top: 12px;
+      max-width: 150px;
+      color: var(--muted-ink);
+      text-align: right;
+      font-size: 12px;
+    }
+    #cinema-landscape-layout .selection-trigger {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 999px;
+      padding: 0 16px;
+      background: var(--brand);
+      color: var(--brand-ink);
+      font-weight: 500;
+    }
+    #cinema-landscape-layout .tablet-device {
+      grid-template-columns: 64px minmax(0, 1fr) minmax(210px, 30%);
+    }
+    #cinema-landscape-layout .support {
+      min-width: 0;
+      padding: 16px;
+      background: var(--surface);
+      border-left: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #cinema-landscape-layout .support h3 { font-weight: 500; }
+    #cinema-landscape-layout .summary {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted-ink);
+    }
+    #cinema-landscape-layout .chosen {
+      display: grid;
+      gap: 8px;
+    }
+    #cinema-landscape-layout .chosen div {
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    #cinema-landscape-layout .support .confirm {
+      margin-top: auto;
+      min-height: 44px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--brand);
+      color: var(--brand-ink);
+      font-weight: 500;
+    }
+    @media (max-width: 600px) {
+      #cinema-landscape-layout .stage { min-height: 360px; padding-inline: 0; }
+      #cinema-landscape-layout .device { min-height: 290px; border-radius: 14px; }
+      #cinema-landscape-layout .tablet-device { grid-template-columns: 54px minmax(0, 1fr); }
+      #cinema-landscape-layout .tablet-device .support { display: none; }
+      #cinema-landscape-layout .room { width: 82%; }
+      #cinema-landscape-layout .map-note { display: none; }
+    }
+  </style>
+
+  <div class="viz-carousel viz-dotted-background" aria-label="Bố cục chọn ghế thích ứng" data-previous-label="Trước" data-next-label="Sau">
+    <section class="stage" data-variant="Điện thoại ngang" aria-label="Bố cục đề xuất cho điện thoại ngang">
+      <div class="device">
+        <nav class="rail" aria-label="Công cụ sơ đồ">
+          <button type="button" class="is-active" aria-label="Sơ đồ"><i data-lucide="armchair" aria-hidden="true"></i></button>
+          <button type="button" aria-label="Bộ lọc"><i data-lucide="list-filter" aria-hidden="true"></i></button>
+          <button type="button" aria-label="Chú thích"><i data-lucide="info" aria-hidden="true"></i></button>
+          <span class="spacer"></span>
+          <button type="button" aria-label="Đặt lại"><i data-lucide="rotate-ccw" aria-hidden="true"></i></button>
+        </nav>
+        <main class="phone-main">
+          <div class="topline"><strong>Chọn ghế</strong><span>Toàn cảnh · chạm khu để phóng</span></div>
+          <div class="map-wrap">
+            <div class="room" aria-label="Toàn cảnh phòng chiếu, màn hình ở phía trên và mười hàng ghế">
+              <div class="screen">MÀN HÌNH</div>
+              <div class="seat-grid" data-seat-grid></div>
+            </div>
+            <div class="map-note">Giữ toàn cảnh để so vị trí; phóng theo khu khi chọn</div>
+            <button class="selection-trigger" type="button">2 ghế · 260.000đ</button>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <section class="stage" data-variant="Màn hình rộng" aria-label="Bố cục ba vùng cho máy tính bảng hoặc màn hình rộng" hidden>
+      <div class="device tablet-device">
+        <nav class="rail" aria-label="Công cụ sơ đồ">
+          <button type="button" class="is-active" aria-label="Sơ đồ"><i data-lucide="armchair" aria-hidden="true"></i></button>
+          <button type="button" aria-label="Bộ lọc"><i data-lucide="list-filter" aria-hidden="true"></i></button>
+          <button type="button" aria-label="Chú thích"><i data-lucide="info" aria-hidden="true"></i></button>
+          <span class="spacer"></span>
+          <button type="button" aria-label="Đặt lại"><i data-lucide="rotate-ccw" aria-hidden="true"></i></button>
+        </nav>
+        <main class="phone-main">
+          <div class="topline"><strong>Chọn ghế</strong><span>Toàn cảnh phòng chiếu</span></div>
+          <div class="map-wrap">
+            <div class="room" aria-label="Toàn cảnh phòng chiếu, màn hình ở phía trên và mười hàng ghế">
+              <div class="screen">MÀN HÌNH</div>
+              <div class="seat-grid" data-seat-grid></div>
+            </div>
+          </div>
+        </main>
+        <aside class="support" aria-label="Ghế đã chọn">
+          <h3>Ghế đã chọn</h3>
+          <div class="summary"><span>2 ghế</span><strong>260.000đ</strong></div>
+          <div class="chosen">
+            <div><span>G7 · VIP</span><button type="button" aria-label="Xóa ghế G7">×</button></div>
+            <div><span>G8 · VIP</span><button type="button" aria-label="Xóa ghế G8">×</button></div>
+          </div>
+          <button class="confirm" type="button">Tiếp tục</button>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.getElementById('cinema-landscape-layout');
+      root.querySelectorAll('[data-seat-grid]').forEach((grid) => {
+        for (let index = 0; index < 150; index += 1) {
+          const seat = document.createElement('span');
+          seat.className = `seat${index >= 75 ? ' vip' : ''}${index === 96 || index === 97 ? ' selected' : ''}`;
+          seat.setAttribute('aria-hidden', 'true');
+          grid.appendChild(seat);
+        }
+      });
+    })();
+  </script>
+</div>
