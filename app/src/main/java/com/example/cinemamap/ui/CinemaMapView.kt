@@ -38,6 +38,7 @@ import com.example.cinemamap.model.SeatFilter
 import com.example.cinemamap.model.SeatHitTester
 import com.example.cinemamap.model.SeatStatus
 import com.example.cinemamap.model.matches
+import com.example.cinemamap.model.spokenId
 import com.google.android.material.color.MaterialColors
 import kotlin.math.abs
 import kotlin.math.min
@@ -835,11 +836,11 @@ class CinemaMapView @JvmOverloads constructor(
         private fun describe(seat: Seat): String {
             val price = PriceFormat.vnd(seat.type.price)
             val base = if (seat.id in selectedIds) {
-                context.getString(R.string.seat_a11y_selected, seat.id, seat.type.label, price)
+                context.getString(R.string.seat_a11y_selected, seat.spokenId, seat.type.label, price)
             } else {
                 context.getString(
                     R.string.seat_a11y,
-                    seat.id,
+                    seat.spokenId,
                     seat.type.label,
                     seat.status.label,
                     price,

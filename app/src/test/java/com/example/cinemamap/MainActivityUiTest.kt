@@ -111,6 +111,22 @@ class MainActivityUiTest {
     }
 
     @Test
+    fun `quick filter off and on keeps the active-filter line visible`() {
+        onView(withId(R.id.filterVipButton)).perform(click())
+        idle()
+        onView(withId(R.id.filterVipButton)).perform(click())
+        // Let the "off" state render and its fade-out start (it lasts 180ms).
+        shadowOf(Looper.getMainLooper()).idleFor(50, TimeUnit.MILLISECONDS)
+        onView(withId(R.id.filterVipButton)).perform(click())
+        idle()
+
+        onView(withId(R.id.activeFilterRow)).check(matches(isDisplayed()))
+        scenario.onActivity { activity ->
+            assertEquals(1f, activity.findViewById<View>(R.id.activeFilterRow).alpha, 0.01f)
+        }
+    }
+
+    @Test
     fun `clearing the filter keeps the selection`() {
         onView(withId(R.id.suggestPairButton)).perform(click())
         onView(withId(R.id.filterVipButton)).perform(click())

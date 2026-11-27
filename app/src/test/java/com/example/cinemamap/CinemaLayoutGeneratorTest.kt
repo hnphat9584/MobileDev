@@ -5,6 +5,7 @@ import com.example.cinemamap.model.SeatFilter
 import com.example.cinemamap.model.SeatStatus
 import com.example.cinemamap.model.SeatType
 import com.example.cinemamap.model.matches
+import com.example.cinemamap.model.spokenId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,6 +29,9 @@ class CinemaLayoutGeneratorTest {
         assertTrue(seats.filter { it.type == SeatType.COUPLE }.all { it.id.matches(Regex("[K-N]\\d+-\\d+")) })
         assertTrue(seats.filter { it.type != SeatType.COUPLE }.all { it.id.matches(Regex("[A-J]\\d+")) })
         assertEquals(listOf("F1", "F2", "F3"), seats.filter { it.row == "F" }.take(3).map { it.id })
+        // TalkBack reads pairs as two seats instead of "K1 minus 2".
+        assertEquals("K1 và K2", seats.first { it.id == "K1-2" }.spokenId)
+        assertEquals("F3", seats.first { it.id == "F3" }.spokenId)
     }
 
     @Test

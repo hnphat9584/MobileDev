@@ -58,3 +58,10 @@ data class SeatFilter(
 fun Seat.matches(filter: SeatFilter): Boolean =
     (filter.types.isEmpty() || type in filter.types) &&
         (!filter.availableOnly || status == SeatStatus.AVAILABLE)
+
+/**
+ * Seat id for TalkBack. A couple id such as "K1-2" would be read with "minus", so pairs are
+ * spoken as "K1 và K2"; every other id is spoken as written.
+ */
+val Seat.spokenId: String
+    get() = if (type == SeatType.COUPLE) "$row$number và $row${number + 1}" else id

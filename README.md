@@ -7,8 +7,8 @@
 - 182 đối tượng: 75 ghế thường, 75 ghế VIP và 32 ghế đôi.
 - Trạng thái trống, đang chọn, đã đặt và bị khoá. Loại và trạng thái ghế được phân biệt bằng hình dạng và icon, không chỉ bằng màu:
   - Ghế thường: ô vuông viền xám.
-  - Ghế VIP: viền đậm và icon vương miện.
-  - Ghế đôi: hình viên thuốc có vạch chia giữa.
+  - Ghế VIP: viền đậm và icon vương miện. Khi phóng to đủ để đọc số, vương miện nhỏ nằm ở góc và số ghế ở giữa (ví dụ F3).
+  - Ghế đôi: hình viên thuốc có vạch chia giữa. Mỗi ghế đôi được đánh số theo cặp (K1-2, K3-4, …, N15-16); khi phóng to, số cặp hiện ở mọi trạng thái, icon trạng thái chuyển sang đầu trái.
   - Đang chọn: tô màu nhấn và có dấu tick.
   - Đã đặt: nền xám và dấu X.
   - Bị khoá: viền đứt nét và ổ khoá.
@@ -232,6 +232,7 @@ Link video:
 | OpenAI Codex | Viết kiểm thử | Kiểm thử phép đổi tọa độ, focal zoom và mock data | Chạy `testDebugUnitTest`; tất cả kiểm thử phải pass trước khi nộp |
 | OpenAI Codex | Giao diện bước 1–4 | `SeatRenderer`, lớp nền phòng chiếu, legend theo hướng màn hình, chip lọc + thông báo không có kết quả | |
 | Claude (Claude Code) | Sửa lỗi theo `REVIEW_2.md` và hoàn thiện giao diện theo spec, làm song song với Codex | Sửa crash xoay ngang→dọc; hit-test ưu tiên ghế chứa điểm chạm; giữ hai lần chạm nhanh; bộ lọc kết hợp + "Còn trống"; giao diện tối giản (token, Geist, Lucide, sheet/inspector, nút zoom, popover chú thích); motion; TalkBack; cập nhật kiểm thử, README và `THIRD_PARTY_NOTICES.md`. File chính: `CinemaMapView.kt`, `SeatRenderer.kt`, `SeatHitTester.kt`, `MainActivity.kt`, `CinemaModels.kt`, `CinemaViewModel.kt`, layout dọc/ngang, `res/values/*` | |
+| Claude (Claude Code) | Icon app, thông báo trong app, đánh số ghế, motion | Icon adaptive tự vẽ (màn hình + ghế, nền đỏ nhung); thay Toast hệ thống bằng thẻ thông báo cùng kiểu thẻ "Không có ghế phù hợp"; đánh số VIP (vương miện góc + số) và ghế đôi theo cặp (K1-2); hiệu ứng vào màn, Bottom Sheet và đổi lọc (không dùng skeleton vì dữ liệu là local). Cập nhật kiểm thử và golden ngang sau khi duyệt diff | |
 
 ### Hạn chế của kết quả AI và cách xử lý
 

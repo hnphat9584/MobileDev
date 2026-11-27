@@ -88,6 +88,7 @@ class MainActivity : AppCompatActivity() {
     private var mapCoveredBottom = 0
     private var cinemaMapRightInset = 0
     private var hasRendered = false
+    private var filterLineShown = false
     private var renderedSelectionIds: Set<String> = emptySet()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -614,27 +615,29 @@ class MainActivity : AppCompatActivity() {
         renderingFilter = false
         syncSegmentStrokes()
 
-        val filterLineVisibility = if (filter.isActive) View.VISIBLE else View.INVISIBLE
-        if (hasRendered && activeFilterRow.visibility != filterLineVisibility &&
-            ValueAnimator.areAnimatorsEnabled()
-        ) {
-            // motion_fade: the "Đang lọc" line fades in and out instead of blinking.
+        // Compared with the last requested state, not the current visibility: a fade-out keeps the
+        // row VISIBLE until it ends, and a quick off/on must cancel it instead of being skipped.
+        if (filterLineShown != filter.isActive) {
+            filterLineShown = filter.isActive
             activeFilterRow.animate().cancel()
-            if (filter.isActive) {
-                activeFilterRow.alpha = 0f
-                activeFilterRow.visibility = View.VISIBLE
-                activeFilterRow.animate().alpha(1f).setDuration(LEGEND_FADE_MS).start()
+            if (hasRendered && ValueAnimator.areAnimatorsEnabled()) {
+                // motion_fade: the "Đang lọc" line fades in and out instead of blinking.
+                if (filter.isActive) {
+                    if (activeFilterRow.visibility != View.VISIBLE) activeFilterRow.alpha = 0f
+                    activeFilterRow.visibility = View.VISIBLE
+                    activeFilterRow.animate().alpha(1f).setDuration(LEGEND_FADE_MS).start()
+                } else {
+                    activeFilterRow.animate().alpha(0f).setDuration(LEGEND_FADE_MS)
+                        .withEndAction {
+                            activeFilterRow.visibility = View.INVISIBLE
+                            activeFilterRow.alpha = 1f
+                        }
+                        .start()
+                }
             } else {
-                activeFilterRow.animate().alpha(0f).setDuration(LEGEND_FADE_MS)
-                    .withEndAction {
-                        activeFilterRow.visibility = View.INVISIBLE
-                        activeFilterRow.alpha = 1f
-                    }
-                    .start()
+                activeFilterRow.alpha = 1f
+                activeFilterRow.visibility = if (filter.isActive) View.VISIBLE else View.INVISIBLE
             }
-        } else if (activeFilterRow.visibility != filterLineVisibility) {
-            activeFilterRow.alpha = 1f
-            activeFilterRow.visibility = filterLineVisibility
         }
         if (filter.isActive) {
             val parts = buildList {
