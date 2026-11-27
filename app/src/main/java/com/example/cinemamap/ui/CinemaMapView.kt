@@ -115,6 +115,7 @@ class CinemaMapView @JvmOverloads constructor(
     private val a11yRect = Rect()
 
     private val screenLabel = context.getString(R.string.map_screen_label)
+    private val standardLabel = context.getString(R.string.map_zone_standard)
     private val vipLabel = context.getString(R.string.map_zone_vip)
     private val coupleLabel = context.getString(R.string.map_zone_couple)
 
@@ -423,6 +424,12 @@ class CinemaMapView @JvmOverloads constructor(
 
         canvas.drawPath(screenPath, screenPaint)
         canvas.drawText(screenLabel, SCREEN_CENTER, SCREEN_LABEL_BASELINE, mapLabelPaint)
+        canvas.drawText(
+            standardLabel,
+            SCREEN_CENTER,
+            CinemaLayoutGenerator.REGULAR_TOP - STANDARD_LABEL_GAP,
+            mapLabelPaint,
+        )
         canvas.drawText(
             vipLabel,
             SCREEN_CENTER,
@@ -834,6 +841,7 @@ class CinemaMapView @JvmOverloads constructor(
         const val ZONE_RIGHT = 620f
         const val ZONE_RADIUS = 16f
         const val ZONE_LABEL_OFFSET = 18f
+        const val STANDARD_LABEL_GAP = 8f
         const val SCREEN_LEFT = 99f
         const val SCREEN_CENTER = 320f
         const val SCREEN_RIGHT = 541f

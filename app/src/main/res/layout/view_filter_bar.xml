@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Filter controls: multi-select segmented control (seat types) + "Còn trống" switch. -->
+<!--
+    Filter controls: multi-select segmented control (seat types) + "Còn trống" switch.
+    Segments are wrap_content + weight 1: equal-looking cells that grow with the text instead of
+    clipping it at large font scales.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/filterBar"
@@ -25,7 +29,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/filterStandardButton"
                 style="@style/Widget.Cinema.Segment"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:text="@string/filter_standard" />
@@ -33,7 +37,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/filterVipButton"
                 style="@style/Widget.Cinema.Segment"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:text="@string/filter_vip" />
@@ -41,7 +45,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/filterCoupleButton"
                 style="@style/Widget.Cinema.Segment"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:text="@string/filter_couple" />

@@ -59,6 +59,6 @@ object SeatGuidance {
     }
 
     private const val MAX_PAIR_GAP = 32f
-    private const val IDEAL_VIEWING_Y = 700f
+    private const val IDEAL_VIEWING_Y = 720f
     private const val ROOM_CENTER_X = CinemaLayoutGenerator.WORLD_WIDTH / 2f
 }

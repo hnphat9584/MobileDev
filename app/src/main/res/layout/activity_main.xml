@@ -117,7 +117,8 @@
         <com.example.cinemamap.ui.SeatLegendView
             android:id="@+id/legendStrip"
             android:layout_width="0dp"
-            android:layout_height="@dimen/legend_strip_height"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/legend_strip_height"
             android:layout_marginEnd="@dimen/space_4"
             android:layout_weight="1"
             app:legendMode="strip" />

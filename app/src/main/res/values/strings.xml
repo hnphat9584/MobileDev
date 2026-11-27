@@ -9,6 +9,7 @@
 
     <!-- Canvas labels (drawn in CinemaMapView). -->
     <string name="map_screen_label">Màn hình</string>
+    <string name="map_zone_standard">Khu thường</string>
     <string name="map_zone_vip">Khu VIP</string>
     <string name="map_zone_couple">Khu ghế đôi</string>
 

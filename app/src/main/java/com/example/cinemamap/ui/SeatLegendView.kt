@@ -77,6 +77,7 @@ class SeatLegendView @JvmOverloads constructor(
     private val itemGap = 12f * density
     private val groupGap = 24f * density
     private val rowHeight = 32f * density
+    private val stripRowHeight = 28f * density
     private val headingHeight = 20f * density
     private val stripItemWidths = FloatArray(stateLabels.size) { index ->
         stripSample + labelGap + stripPaint.measureText(stateLabels[index]) + itemGap
@@ -107,8 +108,15 @@ class SeatLegendView @JvmOverloads constructor(
             desiredHeight = headingHeight * 2 + rowHeight * (typeLabels.size + stateLabels.size) +
                 groupGap
         } else {
-            desiredWidth = stripItemWidths.sum()
-            desiredHeight = 32f * density
+            // Never drop a state: when the row does not fit (large font scale, narrow screen)
+            // the items wrap onto extra rows and the strip grows taller.
+            desiredWidth = stripContentWidth
+            val availableWidth = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) {
+                desiredWidth
+            } else {
+                MeasureSpec.getSize(widthMeasureSpec).toFloat()
+            }
+            desiredHeight = stripRowHeight * stripRowCount(availableWidth)
         }
         setMeasuredDimension(
             resolveSize(ceil(desiredWidth).toInt(), widthMeasureSpec),
@@ -123,14 +131,36 @@ class SeatLegendView @JvmOverloads constructor(
 
     private fun drawStrip(canvas: Canvas) {
         var left = 0f
-        val centerY = height / 2f
-        val baseline = centerY - (stripPaint.ascent() + stripPaint.descent()) / 2f
+        var centerY = (height - stripRowHeight * stripRowCount(width.toFloat())) / 2f +
+            stripRowHeight / 2f
+        val baselineOffset = -(stripPaint.ascent() + stripPaint.descent()) / 2f
         for (index in stateLabels.indices) {
-            if (left + stripItemWidths[index] - itemGap > width) break
+            if (left > 0f && left + stripItemWidths[index] - itemGap > width) {
+                left = 0f
+                centerY += stripRowHeight
+            }
             drawSample(canvas, left, centerY, stripSample, stripSample, SeatType.STANDARD, stateValues[index])
-            canvas.drawText(stateLabels[index], left + stripSample + labelGap, baseline, stripPaint)
+            canvas.drawText(
+                stateLabels[index],
+                left + stripSample + labelGap,
+                centerY + baselineOffset,
+                stripPaint,
+            )
             left += stripItemWidths[index]
         }
+    }
+
+    private fun stripRowCount(availableWidth: Float): Int {
+        var rows = 1
+        var left = 0f
+        for (index in stripItemWidths.indices) {
+            if (left > 0f && left + stripItemWidths[index] - itemGap > availableWidth) {
+                rows++
+                left = 0f
+            }
+            left += stripItemWidths[index]
+        }
+        return rows
     }
 
     private fun drawFull(canvas: Canvas) {

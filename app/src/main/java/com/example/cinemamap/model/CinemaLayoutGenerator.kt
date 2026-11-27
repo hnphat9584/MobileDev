@@ -2,23 +2,23 @@ package com.example.cinemamap.model
 
 object CinemaLayoutGenerator {
     const val WORLD_WIDTH = 640f
-    const val WORLD_HEIGHT = 686f
+    const val WORLD_HEIGHT = 706f
     const val REGULAR_SEAT_WIDTH = 28f
     const val COUPLE_SEAT_WIDTH = 60f
     const val SEAT_HEIGHT = 28f
     const val SEAT_GAP = 6f
     const val AISLE_WIDTH = 24f
     const val SEAT_AREA_LEFT = 44f
-    const val REGULAR_TOP = 92f
-    const val VIP_TOP = 306f
-    const val COUPLE_TOP = 532f
+    const val REGULAR_TOP = 112f
+    const val VIP_TOP = 326f
+    const val COUPLE_TOP = 552f
 
     // Zone bands (drawn behind the VIP and couple zones): 24 units of white space between
     // zones, 12 units of padding around the seats and room for the zone label at the top.
-    const val VIP_ZONE_TOP = 280f
-    const val VIP_ZONE_BOTTOM = 482f
-    const val COUPLE_ZONE_TOP = 506f
-    const val COUPLE_ZONE_BOTTOM = 674f
+    const val VIP_ZONE_TOP = 300f
+    const val VIP_ZONE_BOTTOM = 502f
+    const val COUPLE_ZONE_TOP = 526f
+    const val COUPLE_ZONE_BOTTOM = 694f
 
     fun generate(): List<Seat> {
         val seats = mutableListOf<Seat>()
