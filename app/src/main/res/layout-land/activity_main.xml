@@ -90,51 +90,7 @@
             android:layout_height="1dp"
             android:background="@color/surface_variant" />
 
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/quickFilterGroup"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:background="@color/surface"
-            android:gravity="center_vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="64dp"
-            app:chipSpacingHorizontal="8dp"
-            app:selectionRequired="false"
-            app:singleLine="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/filterStandardChip"
-                style="@style/Widget.Material3.Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:checkable="true"
-                android:text="@string/filter_standard_price" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/filterVipChip"
-                style="@style/Widget.Material3.Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:checkable="true"
-                android:text="@string/filter_vip_price" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/filterCoupleChip"
-                style="@style/Widget.Material3.Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:checkable="true"
-                android:text="@string/filter_couple_price" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/filterAvailableChip"
-                style="@style/Widget.Material3.Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:checkable="true"
-                android:text="@string/filter_available_only" />
-        </com.google.android.material.chip.ChipGroup>
+        <include layout="@layout/view_filter_chips" />
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -148,6 +104,49 @@
                 android:contentDescription="@string/map_description"
                 android:focusable="true"
                 android:importantForAccessibility="yes" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/emptyFilterCard"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="16dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="4dp">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="8dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/no_filter_results"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/clearFilterButton"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:text="@string/clear_filter" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <FrameLayout
                 android:id="@+id/legendContainer"

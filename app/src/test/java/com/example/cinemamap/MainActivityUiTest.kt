@@ -69,6 +69,23 @@ class MainActivityUiTest {
     }
 
     @Test
+    fun `quick filter exposes a clear action without losing the map`() {
+        onView(withId(R.id.clearFilterChip)).check(matches(withEffectiveVisibility(GONE)))
+
+        onView(withId(R.id.filterVipChip)).perform(click())
+
+        onView(withId(R.id.filterVipChip)).check(matches(isChecked()))
+        onView(withId(R.id.clearFilterChip)).check(matches(isDisplayed()))
+        onView(withId(R.id.cinemaMap)).check(matches(isDisplayed()))
+
+        onView(withId(R.id.clearFilterChip)).perform(click())
+
+        onView(withId(R.id.clearFilterChip)).check(matches(withEffectiveVisibility(GONE)))
+        onView(withId(R.id.filterVipChip)).check(matches(org.hamcrest.Matchers.not(isChecked())))
+        onView(withId(R.id.filterButton)).check(matches(withText("Loại ghế")))
+    }
+
+    @Test
     @Config(sdk = [35], qualifiers = "w800dp-h400dp-land-xxhdpi")
     fun `landscape starts with room overview then focuses a seat for selection`() {
         onView(withId(R.id.landscapeHeader)).check(matches(isDisplayed()))

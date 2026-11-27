@@ -17,6 +17,8 @@
     <string name="filter_vip_price">VIP · 130K</string>
     <string name="filter_couple_price">Đôi · 220K</string>
     <string name="filter_available_only">Chỉ ghế trống</string>
+    <string name="clear_filter">Xóa lọc</string>
+    <string name="no_filter_results">Không có ghế phù hợp với bộ lọc</string>
     <string name="reset_short">Toàn cảnh</string>
     <string name="selected_count_initial">Ghế\n0</string>
     <string name="selected_count_short">Ghế\n%1$d</string>

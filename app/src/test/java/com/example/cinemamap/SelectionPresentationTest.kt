@@ -24,6 +24,8 @@ class SelectionPresentationTest {
         assertTrue(result.seats.isEmpty())
         assertEquals(0, result.total)
         assertEquals(0, result.visibleCount)
+        assertEquals(3, result.matchingSeatCount)
+        assertTrue(result.hasMatchingSeats)
         assertTrue(result.showPairSuggestion)
         assertFalse(result.canContinue)
     }
@@ -40,6 +42,22 @@ class SelectionPresentationTest {
         assertEquals(SeatType.VIP.price + SeatType.STANDARD.price, result.total)
         assertEquals(1, result.visibleCount)
         assertFalse(result.showPairSuggestion)
+        assertTrue(result.canContinue)
+    }
+
+    @Test
+    fun `presentation reports when an active filter has no matching seats`() {
+        val onlyStandardState = CinemaUiState(
+            seats = listOf(standard),
+            selectedIds = setOf(standard.id),
+            filter = SeatFilter.VIP,
+        )
+
+        val result = onlyStandardState.toSelectionPresentation()
+
+        assertEquals(0, result.matchingSeatCount)
+        assertFalse(result.hasMatchingSeats)
+        assertEquals(listOf(standard.id), result.seats.map(Seat::id))
         assertTrue(result.canContinue)
     }
 

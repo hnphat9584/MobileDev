@@ -8,6 +8,7 @@ data class SelectionPresentation(
     val seats: List<Seat>,
     val total: Int,
     val visibleCount: Int,
+    val matchingSeatCount: Int,
     val showPairSuggestion: Boolean,
 ) {
     val selectedCount: Int
@@ -15,6 +16,9 @@ data class SelectionPresentation(
 
     val canContinue: Boolean
         get() = seats.isNotEmpty()
+
+    val hasMatchingSeats: Boolean
+        get() = matchingSeatCount > 0
 }
 
 fun CinemaUiState.toSelectionPresentation(): SelectionPresentation {
@@ -26,6 +30,7 @@ fun CinemaUiState.toSelectionPresentation(): SelectionPresentation {
         seats = selectedSeats,
         total = selectedSeats.sumOf { seat -> seat.type.price },
         visibleCount = selectedSeats.count { seat -> seat.matches(filter) },
+        matchingSeatCount = seats.count { seat -> seat.matches(filter) },
         showPairSuggestion = when {
             selectedSeats.isEmpty() -> true
             selectedSeats.size == 1 -> selectedSeats.single().type != SeatType.COUPLE

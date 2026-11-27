@@ -54,6 +54,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var suggestPairButton: MaterialButton
     private lateinit var continueButton: MaterialButton
     private lateinit var resetButton: MaterialButton
+    private lateinit var clearFilterChip: Chip
+    private lateinit var emptyFilterCard: View
+    private lateinit var clearFilterButton: MaterialButton
     private lateinit var legendContainer: View
     private lateinit var legendCard: View
     private var legendToggleButton: MaterialButton? = null
@@ -62,6 +65,7 @@ class MainActivity : AppCompatActivity() {
     private var legendExpanded = true
     private var selectionPanelExpanded = false
     private var selectedSeatCount = 0
+    private var showedEmptyFilterState = false
 
     private val currencyFormatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("vi-VN"))
 
@@ -144,6 +148,9 @@ class MainActivity : AppCompatActivity() {
         suggestPairButton = findViewById(R.id.suggestPairButton)
         continueButton = findViewById(R.id.continueButton)
         resetButton = findViewById(R.id.resetButton)
+        clearFilterChip = findViewById(R.id.clearFilterChip)
+        emptyFilterCard = findViewById(R.id.emptyFilterCard)
+        clearFilterButton = findViewById(R.id.clearFilterButton)
         legendContainer = findViewById(R.id.legendContainer)
         legendCard = findViewById(R.id.legendCard)
         legendToggleButton = findViewById(R.id.legendToggleButton)
@@ -203,6 +210,8 @@ class MainActivity : AppCompatActivity() {
         configureQuickFilter(R.id.filterVipChip, SeatFilter.VIP)
         configureQuickFilter(R.id.filterCoupleChip, SeatFilter.COUPLE)
         configureQuickFilter(R.id.filterAvailableChip, SeatFilter.AVAILABLE)
+        clearFilterChip.setOnClickListener { viewModel.setFilter(SeatFilter.ALL) }
+        clearFilterButton.setOnClickListener { viewModel.setFilter(SeatFilter.ALL) }
 
         suggestPairButton.setOnClickListener {
             val recommendation = viewModel.suggestPair()
@@ -371,6 +380,14 @@ class MainActivity : AppCompatActivity() {
         updateQuickFilters(state.filter)
 
         val presentation = state.toSelectionPresentation()
+        val hasActiveFilter = state.filter != SeatFilter.ALL
+        val showEmptyFilterState = hasActiveFilter && !presentation.hasMatchingSeats
+        clearFilterChip.isVisible = hasActiveFilter
+        emptyFilterCard.isVisible = showEmptyFilterState
+        if (showEmptyFilterState && !showedEmptyFilterState) {
+            emptyFilterCard.announceForAccessibility(getString(R.string.no_filter_results))
+        }
+        showedEmptyFilterState = showEmptyFilterState
         val selectedSeats = presentation.seats
         val total = presentation.total
         val visibleCount = presentation.visibleCount
