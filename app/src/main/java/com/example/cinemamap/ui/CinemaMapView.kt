@@ -5,15 +5,20 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import androidx.core.graphics.withSave
+import androidx.core.graphics.ColorUtils
 import android.view.accessibility.AccessibilityEvent
 import com.example.cinemamap.R
 import android.view.animation.DecelerateInterpolator
@@ -25,6 +30,7 @@ import com.example.cinemamap.model.SeatFilter
 import com.example.cinemamap.model.SeatStatus
 import com.example.cinemamap.model.SeatType
 import com.example.cinemamap.model.matches
+import com.google.android.material.color.MaterialColors
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -57,34 +63,115 @@ class CinemaMapView @JvmOverloads constructor(
     private var rowMarkers: List<Pair<String, Float>> = emptyList()
 
     private val density = resources.displayMetrics.density
+    private val fontScale = resources.configuration.fontScale
     private val reservedBottom = if (
         resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     ) {
         0f
     } else {
-        106f * density
+        112f * density
     }
-    private val screenPath = Path()
+    private val worldMatrix = Matrix()
+    private val floorRect = RectF(FLOOR_LEFT, FLOOR_TOP, FLOOR_RIGHT, FLOOR_BOTTOM)
+    private val vipZoneRect = RectF(ZONE_LEFT, VIP_ZONE_TOP, ZONE_RIGHT, VIP_ZONE_BOTTOM)
+    private val coupleZoneRect = RectF(
+        ZONE_LEFT,
+        COUPLE_ZONE_TOP,
+        ZONE_RIGHT,
+        COUPLE_ZONE_BOTTOM,
+    )
+    private val screenPath = Path().apply {
+        moveTo(SCREEN_LEFT, SCREEN_BASELINE)
+        quadTo(SCREEN_CENTER, SCREEN_BASELINE - SCREEN_CURVE, SCREEN_RIGHT, SCREEN_BASELINE)
+    }
+    private val lightPath = Path().apply {
+        moveTo(SCREEN_LEFT, SCREEN_BASELINE + 4f)
+        lineTo(SCREEN_RIGHT, SCREEN_BASELINE + 4f)
+        lineTo(LIGHT_BOTTOM_RIGHT, LIGHT_BOTTOM)
+        lineTo(LIGHT_BOTTOM_LEFT, LIGHT_BOTTOM)
+        close()
+    }
+    private val aislePath = Path().apply {
+        moveTo(FIRST_AISLE_CENTER, CinemaLayoutGenerator.REGULAR_TOP)
+        lineTo(FIRST_AISLE_CENTER, REGULAR_SEATS_BOTTOM)
+        moveTo(SECOND_AISLE_CENTER, CinemaLayoutGenerator.REGULAR_TOP)
+        lineTo(SECOND_AISLE_CENTER, REGULAR_SEATS_BOTTOM)
+        moveTo(COUPLE_AISLE_CENTER, CinemaLayoutGenerator.COUPLE_TOP)
+        lineTo(COUPLE_AISLE_CENTER, COUPLE_SEATS_BOTTOM)
+        moveTo(ZONE_LEFT, HORIZONTAL_AISLE_CENTER)
+        lineTo(ZONE_RIGHT, HORIZONTAL_AISLE_CENTER)
+    }
     private val minimapRect = RectF()
     private val minimapViewport = RectF()
     private val isPortrait = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
 
-    private val colorBackground = context.getColor(R.color.map_background)
-    private val colorRoom = context.getColor(R.color.map_room)
-    private val colorScreen = context.getColor(R.color.map_screen)
-    private val colorText = context.getColor(R.color.map_text)
-    private val colorAisle = context.getColor(R.color.map_aisle)
-    private val colorSeatBorder = context.getColor(R.color.seat_border)
+    private val colorSurface = MaterialColors.getColor(
+        context,
+        com.google.android.material.R.attr.colorSurface,
+        0,
+    )
+    private val colorSurfaceContainerLow = MaterialColors.getColor(
+        context,
+        com.google.android.material.R.attr.colorSurfaceContainerLow,
+        colorSurface,
+    )
+    private val colorPrimary = MaterialColors.getColor(
+        context,
+        androidx.appcompat.R.attr.colorPrimary,
+        0,
+    )
+    private val colorTertiary = MaterialColors.getColor(
+        context,
+        com.google.android.material.R.attr.colorTertiary,
+        colorPrimary,
+    )
+    private val colorOutlineVariant = MaterialColors.getColor(
+        context,
+        com.google.android.material.R.attr.colorOutlineVariant,
+        colorPrimary,
+    )
+    private val colorOnSurfaceVariant = MaterialColors.getColor(
+        context,
+        com.google.android.material.R.attr.colorOnSurfaceVariant,
+        colorPrimary,
+    )
+    private val colorVip = context.getColor(R.color.seat_vip)
     private val seatRenderer = SeatRenderer(context)
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        shader = LinearGradient(
+            0f,
+            SCREEN_BASELINE,
+            0f,
+            LIGHT_BOTTOM,
+            ColorUtils.setAlphaComponent(colorPrimary, LIGHT_START_ALPHA),
+            ColorUtils.setAlphaComponent(colorPrimary, 0),
+            Shader.TileMode.CLAMP,
+        )
+    }
+    private val aislePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = colorOutlineVariant
+        strokeWidth = 1f
+        pathEffect = DashPathEffect(floatArrayOf(4f, 4f), 0f)
+    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = colorText
+        color = colorOnSurfaceVariant
         textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create(
             "sans-serif-condensed",
             android.graphics.Typeface.BOLD,
+        )
+    }
+    private val mapLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = colorOnSurfaceVariant
+        textAlign = Paint.Align.CENTER
+        typeface = android.graphics.Typeface.create(
+            "sans-serif-medium",
+            android.graphics.Typeface.NORMAL,
         )
     }
 
@@ -112,6 +199,7 @@ class CinemaMapView @JvmOverloads constructor(
                 offsetX = newOffset.x
                 offsetY = newOffset.y
                 clampOffsets()
+                updateWorldMatrix()
                 notifyTransformState()
                 invalidate()
                 return true
@@ -138,6 +226,7 @@ class CinemaMapView @JvmOverloads constructor(
                 offsetX -= distanceX
                 offsetY -= distanceY
                 clampOffsets()
+                updateWorldMatrix()
                 notifyTransformState()
                 invalidate()
                 return true
@@ -226,17 +315,18 @@ class CinemaMapView @JvmOverloads constructor(
         offsetX = defaultOffsetX
         offsetY = defaultOffsetY
         transformInitialized = true
+        updateWorldMatrix()
+        updateMinimapBounds()
         notifyTransformState(force = true)
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        canvas.drawColor(colorBackground)
+        canvas.drawColor(colorSurface)
         if (!transformInitialized) return
 
         canvas.withSave {
-            translate(offsetX, offsetY)
-            scale(scale, scale)
+            concat(worldMatrix)
             drawRoom(this)
             seats.forEach { seat -> drawSeat(this, seat) }
         }
@@ -244,42 +334,42 @@ class CinemaMapView @JvmOverloads constructor(
     }
 
     private fun drawRoom(canvas: Canvas) {
-        fillPaint.color = colorRoom
-        canvas.drawRoundRect(
-            40f,
-            24f,
-            CinemaLayoutGenerator.WORLD_WIDTH - 40f,
-            CinemaLayoutGenerator.WORLD_HEIGHT - 24f,
-            28f,
-            28f,
-            fillPaint,
-        )
+        fillPaint.color = colorSurfaceContainerLow
+        canvas.drawRoundRect(floorRect, 24f, 24f, fillPaint)
 
-        screenPath.reset()
-        screenPath.moveTo(250f, 128f)
-        screenPath.quadTo(710f, 72f, 1_170f, 128f)
-        strokePaint.color = colorScreen
-        strokePaint.strokeWidth = 10f
+        canvas.drawPath(lightPath, lightPaint)
+
+        fillPaint.color = colorVip
+        fillPaint.alpha = ZONE_ALPHA
+        canvas.drawRoundRect(vipZoneRect, 12f, 12f, fillPaint)
+        fillPaint.color = colorTertiary
+        canvas.drawRoundRect(coupleZoneRect, 12f, 12f, fillPaint)
+        fillPaint.alpha = 255
+
+        canvas.drawPath(aislePath, aislePaint)
+
+        strokePaint.color = colorPrimary
+        strokePaint.strokeWidth = 4f
         strokePaint.strokeCap = Paint.Cap.ROUND
         canvas.drawPath(screenPath, strokePaint)
         strokePaint.strokeCap = Paint.Cap.BUTT
 
-        textPaint.textSize = 26f
-        textPaint.color = colorText
-        textPaint.letterSpacing = 0.18f
-        canvas.drawText("M À N  H Ì N H", 710f, 174f, textPaint)
-        textPaint.letterSpacing = 0f
+        mapLabelPaint.textSize = 10f * fontScale
+        mapLabelPaint.letterSpacing = 0.2f
+        canvas.drawText(SCREEN_LABEL, SCREEN_CENTER, SCREEN_LABEL_BASELINE, mapLabelPaint)
+        mapLabelPaint.letterSpacing = 0f
 
-        textPaint.textSize = 23f
+        mapLabelPaint.textSize = 11f * fontScale
         rowMarkers.forEach { (row, centerY) ->
-            canvas.drawText(row, 86f, centerY + 7f, textPaint)
-            canvas.drawText(row, CinemaLayoutGenerator.WORLD_WIDTH - 86f, centerY + 7f, textPaint)
+            canvas.drawText(row, ROW_LABEL_LEFT, centerY + 4f, mapLabelPaint)
+            canvas.drawText(row, ROW_LABEL_RIGHT, centerY + 4f, mapLabelPaint)
         }
 
-        fillPaint.color = colorAisle
-        canvas.drawRect(466f, 238f, 528f, 932f, fillPaint)
-        canvas.drawRect(890f, 238f, 952f, 932f, fillPaint)
-        canvas.drawRect(40f, 925f, 1_380f, 958f, fillPaint)
+        mapLabelPaint.textSize = 11f * fontScale
+        mapLabelPaint.letterSpacing = 0.08f
+        canvas.drawText(VIP_LABEL, SCREEN_CENTER, VIP_LABEL_BASELINE, mapLabelPaint)
+        canvas.drawText(COUPLE_LABEL, SCREEN_CENTER, COUPLE_LABEL_BASELINE, mapLabelPaint)
+        mapLabelPaint.letterSpacing = 0f
     }
 
     private fun drawSeat(canvas: Canvas, seat: Seat) {
@@ -293,22 +383,17 @@ class CinemaMapView @JvmOverloads constructor(
         seatRenderer.drawSeat(canvas, seat.type, renderState, alpha)
         canvas.restore()
 
-        textPaint.color = seatRenderer.labelColor(renderState)
-        textPaint.alpha = alpha
-        textPaint.textSize = if (seat.type == SeatType.COUPLE) 10f else 9f
-        canvas.drawText(seat.id, bounds.centerX, bounds.centerY + 3f, textPaint)
-        textPaint.alpha = 255
+        if (seatRenderer.seatWidth(seat.type) * scale / density >= LABEL_DETAIL_THRESHOLD_DP) {
+            textPaint.color = seatRenderer.labelColor(renderState)
+            textPaint.alpha = alpha
+            textPaint.textSize = if (seat.type == SeatType.COUPLE) 10f else 9f
+            canvas.drawText(seat.id, bounds.centerX, bounds.centerY + 3f, textPaint)
+            textPaint.alpha = 255
+        }
     }
 
     private fun drawMinimap(canvas: Canvas) {
-        val left = 12f * density
-        val top = 12f * density
-        val miniWidth = 112f * density
-        val miniHeight = miniWidth * CinemaLayoutGenerator.WORLD_HEIGHT /
-            CinemaLayoutGenerator.WORLD_WIDTH
-        minimapRect.set(left, top, left + miniWidth, top + miniHeight)
-
-        fillPaint.color = colorRoom
+        fillPaint.color = colorSurfaceContainerLow
         fillPaint.alpha = 245
         canvas.drawRoundRect(minimapRect, 14f * density, 14f * density, fillPaint)
         fillPaint.alpha = 255
@@ -322,8 +407,9 @@ class CinemaMapView @JvmOverloads constructor(
             clipRect(minimapRect)
             translate(contentLeft, contentTop)
             scale(miniScale, miniScale)
-            fillPaint.color = colorScreen
-            drawRoundRect(250f, 70f, 1_170f, 132f, 18f, 18f, fillPaint)
+            strokePaint.color = colorPrimary
+            strokePaint.strokeWidth = 4f
+            drawPath(screenPath, strokePaint)
             seats.forEach { seat ->
                 val isSelected = seat.id in selectedIds
                 val bounds = seat.bounds
@@ -339,7 +425,7 @@ class CinemaMapView @JvmOverloads constructor(
             }
         }
 
-        strokePaint.color = colorSeatBorder
+        strokePaint.color = colorOutlineVariant
         strokePaint.strokeWidth = 1f * density
         canvas.drawRoundRect(minimapRect, 14f * density, 14f * density, strokePaint)
 
@@ -356,7 +442,7 @@ class CinemaMapView @JvmOverloads constructor(
             contentLeft + worldRight * miniScale,
             contentTop + worldBottom * miniScale,
         )
-        strokePaint.color = seatRenderer.colorPrimary
+        strokePaint.color = colorPrimary
         strokePaint.strokeWidth = 2f * density
         canvas.drawRect(minimapViewport, strokePaint)
     }
@@ -384,33 +470,42 @@ class CinemaMapView @JvmOverloads constructor(
     private fun calculateDefaultTransform(w: Int, h: Int) {
         if (w <= 0 || h <= 0) return
         val usableHeight = (h - reservedBottom).coerceAtLeast(h * 0.55f)
+        val viewportInset = 16f * density
+        val availableWidth = (w - viewportInset * 2f).coerceAtLeast(1f)
+        val availableHeight = (usableHeight - viewportInset * 2f).coerceAtLeast(1f)
         val overviewScale = min(
-            w / CinemaLayoutGenerator.WORLD_WIDTH,
-            usableHeight / CinemaLayoutGenerator.WORLD_HEIGHT,
-        ) * 0.96f
+            availableWidth / floorRect.width(),
+            availableHeight / floorRect.height(),
+        )
 
         defaultScale = overviewScale
         minScale = defaultScale * 0.82f
         maxScale = defaultScale * 4.2f
-        defaultOffsetX = (w - CinemaLayoutGenerator.WORLD_WIDTH * defaultScale) / 2f
-        defaultOffsetY = (usableHeight - CinemaLayoutGenerator.WORLD_HEIGHT * defaultScale) / 2f
+        defaultOffsetX = w / 2f - floorRect.centerX() * defaultScale
+        defaultOffsetY = usableHeight / 2f - floorRect.centerY() * defaultScale
     }
 
     private fun clampOffsets() {
         val usableHeight = (height - reservedBottom).coerceAtLeast(1f)
-        val scaledWidth = CinemaLayoutGenerator.WORLD_WIDTH * scale
-        val scaledHeight = CinemaLayoutGenerator.WORLD_HEIGHT * scale
+        val scaledWidth = floorRect.width() * scale
+        val scaledHeight = floorRect.height() * scale
 
         offsetX = if (scaledWidth <= width) {
-            (width - scaledWidth) / 2f
+            width / 2f - floorRect.centerX() * scale
         } else {
-            offsetX.coerceIn(width - scaledWidth, 0f)
+            offsetX.coerceIn(
+                width - floorRect.right * scale,
+                -floorRect.left * scale,
+            )
         }
 
         offsetY = if (scaledHeight <= usableHeight) {
-            (usableHeight - scaledHeight) / 2f
+            usableHeight / 2f - floorRect.centerY() * scale
         } else {
-            offsetY.coerceIn(usableHeight - scaledHeight, 0f)
+            offsetY.coerceIn(
+                usableHeight - floorRect.bottom * scale,
+                -floorRect.top * scale,
+            )
         }
     }
 
@@ -421,6 +516,7 @@ class CinemaMapView @JvmOverloads constructor(
             offsetX = targetX
             offsetY = targetY
             clampOffsets()
+            updateWorldMatrix()
             notifyTransformState(force = true)
             invalidate()
             return
@@ -438,6 +534,7 @@ class CinemaMapView @JvmOverloads constructor(
                 offsetX = startX + (targetX - startX) * progress
                 offsetY = startY + (targetY - startY) * progress
                 clampOffsets()
+                updateWorldMatrix()
                 notifyTransformState()
                 invalidate()
             }
@@ -477,9 +574,59 @@ class CinemaMapView @JvmOverloads constructor(
         }
     }
 
+    private fun updateWorldMatrix() {
+        worldMatrix.reset()
+        worldMatrix.setScale(scale, scale)
+        worldMatrix.postTranslate(offsetX, offsetY)
+    }
+
+    private fun updateMinimapBounds() {
+        val left = 12f * density
+        val top = 12f * density
+        val miniWidth = 112f * density
+        val miniHeight = miniWidth * CinemaLayoutGenerator.WORLD_HEIGHT /
+            CinemaLayoutGenerator.WORLD_WIDTH
+        minimapRect.set(left, top, left + miniWidth, top + miniHeight)
+    }
+
     private companion object {
+        const val FLOOR_LEFT = 8f
+        const val FLOOR_TOP = 8f
+        const val FLOOR_RIGHT = 632f
+        const val FLOOR_BOTTOM = 634f
+        const val ZONE_LEFT = 20f
+        const val ZONE_RIGHT = 620f
+        const val VIP_ZONE_TOP = 272f
+        const val VIP_ZONE_BOTTOM = 470f
+        const val COUPLE_ZONE_TOP = 464f
+        const val COUPLE_ZONE_BOTTOM = 630f
+        const val SCREEN_LEFT = 99f
+        const val SCREEN_CENTER = 320f
+        const val SCREEN_RIGHT = 541f
+        const val SCREEN_BASELINE = 44f
+        const val SCREEN_CURVE = 16f
+        const val SCREEN_LABEL_BASELINE = 72f
+        const val LIGHT_BOTTOM_LEFT = 44f
+        const val LIGHT_BOTTOM_RIGHT = 596f
+        const val LIGHT_BOTTOM = 188f
+        const val ROW_LABEL_LEFT = 24f
+        const val ROW_LABEL_RIGHT = 616f
+        const val FIRST_AISLE_CENTER = 223f
+        const val SECOND_AISLE_CENTER = 417f
+        const val COUPLE_AISLE_CENTER = 325f
+        const val REGULAR_SEATS_BOTTOM = 454f
+        const val COUPLE_SEATS_BOTTOM = 618f
+        const val HORIZONTAL_AISLE_CENTER = 471f
+        const val VIP_LABEL_BASELINE = 284f
+        const val COUPLE_LABEL_BASELINE = 480f
+        const val SCREEN_LABEL = "M À N H Ì N H"
+        const val VIP_LABEL = "VIP"
+        const val COUPLE_LABEL = "GHẾ ĐÔI"
+        const val LIGHT_START_ALPHA = 36
+        const val ZONE_ALPHA = 20
         const val MIN_SELECTABLE_SEAT_DP = 28f
         const val MIN_FOCUSED_SEAT_DP = 32f
+        const val LABEL_DETAIL_THRESHOLD_DP = 22f
         const val FILTERED_ALPHA = 64
         const val SCALE_EPSILON = 0.001f
         const val OFFSET_EPSILON = 0.75f
