@@ -68,8 +68,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
 - Reset View is disabled at the default transform. It becomes enabled after zoom/pan/focus and returns to the overview without clearing filters or selection.
 - The portrait sheet expands to at most 60% of the screen height and restores its expanded state.
 - Landscape:
-  - It starts with the whole room visible and no required pan.
-  - It focuses a seat to at least 32dp before selection.
+  - It starts at a readable width (seats at least 22dp, room fitted between side margins, vertical pan allowed; the minimap shows while part of the room is out of view).
+  - When zoomed out below 22dp seats, a tap focuses a seat to at least 32dp before selection.
   - Its floating inspector opens from, and collapses into, the "N ghế · total" pill.
 - Portrait, landscape, light/dark, expanded-sheet and no-result goldens remain intentional.
 - Lint reports zero errors and no `DrawAllocation`; the debug APK builds successfully.

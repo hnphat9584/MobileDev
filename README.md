@@ -30,7 +30,8 @@
   - Inspector cách mép 16dp, bo góc 28dp, rộng 320dp.
   - Khi thu gọn, inspector thành một viên thuốc "N ghế · tổng tiền".
   - Lý do: màn ngang thấp, nên Bottom Sheet sẽ che gần hết sơ đồ. Panel bên phải giữ sơ đồ luôn nhìn thấy, và hai bề mặt dùng chung một nguồn state.
-  - Khi mở ở toàn cảnh, ghế còn nhỏ hơn 28dp. Lúc đó chạm lần đầu sẽ phóng tới ghế, chạm lần nữa mới chọn.
+  - Sơ đồ mở ở chiều rộng dễ đọc: vừa khít bề ngang giữa hai lề (chừa chỗ cho minimap bên trái và nút bên phải), bắt đầu từ màn hình chiếu. Kéo xuống để xem các hàng sau; minimap cho biết đang ở đâu.
+  - Nếu thu nhỏ đến mức ghế còn dưới 22dp, chạm lần đầu sẽ phóng tới ghế, chạm lần nữa mới chọn.
 - Light và dark mode theo cài đặt hệ thống. Mọi màu lấy từ token theo vai trò.
 - TalkBack đọc từng ghế qua `ExploreByTouchHelper`: mã ghế, loại, trạng thái, giá, đang chọn hay không.
 

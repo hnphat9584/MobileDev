@@ -24,7 +24,7 @@ class MainActivityScreenshotTest {
     }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w800dp-h400dp-land-xxhdpi")
+    @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
     fun defaultLandscape() {
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(isRoot()).captureRoboImage()
@@ -32,7 +32,7 @@ class MainActivityScreenshotTest {
     }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w800dp-h400dp-land-xxhdpi")
+    @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
     fun landscapeSelectionPanel() {
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(withId(R.id.selectionPanelButton)).perform(click())
@@ -70,7 +70,7 @@ class MainActivityScreenshotTest {
     }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w800dp-h400dp-land-night-xxhdpi")
+    @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-night-xxhdpi")
     fun darkLandscape() {
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(isRoot()).captureRoboImage()

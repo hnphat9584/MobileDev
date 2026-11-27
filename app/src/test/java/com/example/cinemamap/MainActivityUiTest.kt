@@ -180,8 +180,8 @@ class MainActivityUiTest {
     }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w800dp-h400dp-land-xxhdpi")
-    fun `landscape starts with an overview, zooms before selecting and uses the inspector`() {
+    @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
+    fun `landscape starts at a readable width, zooms before selecting when zoomed out and uses the inspector`() {
         onView(withText("Phi vụ bên cảng")).check(matches(isDisplayed()))
         onView(withId(R.id.seatTypeGroup)).check(matches(isDisplayed()))
         onView(withId(R.id.selectionPanelContainer)).check(matches(withEffectiveVisibility(GONE)))
@@ -191,9 +191,20 @@ class MainActivityUiTest {
 
         scenario.onActivity { activity ->
             val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
-            assertTrue("Overview seats stay compact to show the whole room", map.currentSeatWidthDp < 28f)
-            assertTrue(map.shouldZoomBeforeSelection)
-            assertFalse("The default landscape overview should not need panning", map.canPanVertically)
+            assertTrue("Landscape opens with seats large enough to tap", map.currentSeatWidthDp >= 22f)
+            assertFalse(map.shouldZoomBeforeSelection)
+            assertTrue("The room is taller than the landscape viewport, so it pans", map.canPanVertically)
+            assertTrue(map.isAtDefaultTransform)
+        }
+        onView(withId(R.id.resetButton)).check(matches(isNotEnabled()))
+
+        onView(withId(R.id.zoomOutButton)).perform(click())
+        idle()
+        onView(withId(R.id.zoomOutButton)).perform(click())
+        idle()
+        scenario.onActivity { activity ->
+            val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
+            assertTrue("Zoomed out far, a tap focuses before selecting", map.shouldZoomBeforeSelection)
             map.focusOnSeat("G8")
         }
         idle()
@@ -228,7 +239,7 @@ class MainActivityUiTest {
         onView(withId(R.id.filterVipButton)).perform(click())
         onView(withId(R.id.suggestPairButton)).perform(click())
 
-        RuntimeEnvironment.setQualifiers("w800dp-h400dp-land-xxhdpi")
+        RuntimeEnvironment.setQualifiers("w914dp-h411dp-land-xxhdpi")
         scenario.recreate()
         idle()
 
@@ -239,7 +250,7 @@ class MainActivityUiTest {
     }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w800dp-h400dp-land-xxhdpi")
+    @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
     fun `landscape state survives recreation into portrait without crashing`() {
         onView(withId(R.id.filterVipButton)).perform(click())
         onView(withId(R.id.selectionPanelButton)).perform(click())
@@ -255,7 +266,7 @@ class MainActivityUiTest {
         onView(withId(R.id.filterVipButton)).check(matches(isChecked()))
         onView(withId(R.id.selectionSummary)).check(matches(withText("2 ghế")))
 
-        RuntimeEnvironment.setQualifiers("w800dp-h400dp-land-xxhdpi")
+        RuntimeEnvironment.setQualifiers("w914dp-h411dp-land-xxhdpi")
         scenario.recreate()
         idle()
 

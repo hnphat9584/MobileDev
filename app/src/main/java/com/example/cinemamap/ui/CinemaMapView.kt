@@ -554,8 +554,11 @@ class CinemaMapView @JvmOverloads constructor(
     private val visibleHeight: Float
         get() = (height - insetBottom).coerceAtLeast(1f)
 
+    /** The minimap appears whenever part of the room is out of view. */
     private val isMinimapVisible: Boolean
-        get() = transformInitialized && !isAtDefaultTransform
+        get() = transformInitialized &&
+            (!isAtDefaultTransform || roomBounds.height() * scale > visibleHeight ||
+                roomBounds.width() * scale > visibleWidth)
 
     private val animationsEnabled: Boolean
         get() = ValueAnimator.areAnimatorsEnabled()
@@ -587,12 +590,21 @@ class CinemaMapView @JvmOverloads constructor(
         val viewportInset = VIEWPORT_PADDING_DP * density
         val availableWidth = (usableWidth - viewportInset * 2f).coerceAtLeast(1f)
         val availableHeight = (usableHeight - viewportInset * 2f).coerceAtLeast(1f)
-        defaultScale = min(
+        val fitAllScale = min(
             availableWidth / roomBounds.width(),
             availableHeight / roomBounds.height(),
         )
-        minScale = defaultScale * 0.82f
-        maxScale = defaultScale * 4.2f
+        // Landscape is short: fitting the whole room makes seats tiny. Instead fit the room
+        // width between side margins (room for the minimap on the left, controls on the right),
+        // start at the screen and let the user pan down. The minimap shows where they are.
+        defaultScale = if (isLandscape) {
+            val sideReserve = LANDSCAPE_SIDE_RESERVE_DP * density
+            maxOf(fitAllScale, (usableWidth - sideReserve * 2f) / roomBounds.width())
+        } else {
+            fitAllScale
+        }
+        minScale = fitAllScale * 0.82f
+        maxScale = fitAllScale * 4.2f
         defaultOffsetX = usableWidth / 2f - roomBounds.centerX() * defaultScale
         defaultOffsetY = clampedOffsetY(defaultScale, 0f, usableHeight)
     }
@@ -854,7 +866,8 @@ class CinemaMapView @JvmOverloads constructor(
         const val CANVAS_LABEL_SIZE = 12f
         const val SEAT_LABEL_SIZE = 10f
         const val TOUCH_SLOP_DP = 8f
-        const val MIN_SELECTABLE_SEAT_DP = 28f
+        const val MIN_SELECTABLE_SEAT_DP = 22f
+        const val LANDSCAPE_SIDE_RESERVE_DP = 176f
         const val MIN_FOCUSED_SEAT_DP = 32f
         const val LABEL_DETAIL_THRESHOLD_DP = 22f
         const val FILTERED_ALPHA = 77
