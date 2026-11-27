@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:baselineAligned="false"
-    android:orientation="horizontal"
     tools:ignore="InconsistentLayout">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
     <LinearLayout
         android:id="@+id/landscapeRail"
@@ -147,12 +151,37 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <com.example.cinemamap.ui.SeatLegendView
-            android:id="@+id/legendCard"
-            android:layout_width="152dp"
+        <FrameLayout
+            android:id="@+id/legendContainer"
+            android:layout_width="200dp"
             android:layout_height="176dp"
             android:layout_gravity="end|center_vertical"
-            android:layout_margin="12dp" />
+            android:layout_margin="12dp">
+
+            <com.example.cinemamap.ui.SeatLegendView
+                android:id="@+id/legendCard"
+                android:layout_width="152dp"
+                android:layout_height="176dp"
+                android:layout_gravity="end" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/legendToggleButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="start|center_vertical"
+                android:backgroundTint="@color/surface"
+                android:contentDescription="@string/hide_legend"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:padding="12dp"
+                app:cornerRadius="14dp"
+                app:icon="@drawable/ic_chevron_right_24"
+                app:iconPadding="0dp"
+                app:iconTint="@color/on_surface"
+                app:strokeColor="@color/surface_variant" />
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/landscapeSelectionPanel"
@@ -264,4 +293,5 @@
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>
-</LinearLayout>
+    </LinearLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

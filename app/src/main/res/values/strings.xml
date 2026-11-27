@@ -27,6 +27,10 @@
     <string name="legend_selected">Đang chọn</string>
     <string name="legend_booked">Đã đặt</string>
     <string name="legend_locked">Bị khóa</string>
+    <string name="hide_legend">Ẩn chú giải</string>
+    <string name="show_legend">Mở chú giải</string>
+    <string name="legend_expanded">Chú giải đang mở</string>
+    <string name="legend_collapsed">Chú giải đang thu gọn</string>
     <string name="no_selection">Chưa chọn ghế</string>
     <string name="selection_hint">Chạm ghế trống để thêm vào danh sách</string>
     <string name="selection_summary">Đã chọn %1$d ghế</string>

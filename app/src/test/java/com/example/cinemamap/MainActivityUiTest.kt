@@ -7,6 +7,7 @@ import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.Visibility.GONE
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -23,6 +24,7 @@ import org.hamcrest.Matchers.containsString
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.RuntimeEnvironment
 import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
@@ -50,6 +52,8 @@ class MainActivityUiTest {
         onView(withId(R.id.filterButton)).check(matches(isDisplayed()))
         onView(withId(R.id.resetButton)).check(matches(isDisplayed()))
         onView(withId(R.id.legendCard)).check(matches(isDisplayed()))
+        onView(withId(R.id.legendToggleButton))
+            .check(matches(withContentDescription("Ẩn chú giải")))
     }
 
     @Test
@@ -70,6 +74,10 @@ class MainActivityUiTest {
         onView(withText("PHI VỤ BÊN CẢNG")).check(matches(isDisplayed()))
         onView(withId(R.id.backButton)).check(matches(isDisplayed()))
         onView(withId(R.id.legendCard)).check(matches(isDisplayed()))
+        onView(withId(R.id.root))
+            .check(matches(isAssignableFrom(androidx.coordinatorlayout.widget.CoordinatorLayout::class.java)))
+        onView(withId(R.id.legendToggleButton))
+            .check(matches(withContentDescription("Ẩn chú giải")))
         onView(withId(R.id.selectionPanelButton)).check(matches(isDisplayed()))
 
         scenario.onActivity { activity ->
@@ -84,6 +92,9 @@ class MainActivityUiTest {
         }
 
         shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+
+        onView(withId(R.id.legendToggleButton))
+            .check(matches(withContentDescription("Mở chú giải")))
 
         scenario.onActivity { activity ->
             val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
@@ -102,6 +113,32 @@ class MainActivityUiTest {
         onView(withId(R.id.closeSelectionPanelButton)).perform(click())
         onView(withId(R.id.landscapeSelectionPanel))
             .check(matches(withEffectiveVisibility(GONE)))
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h800dp-port-xxhdpi")
+    fun `portrait state and collapsed legend survive recreation into landscape`() {
+        onView(withId(R.id.filterButton)).perform(click())
+        onView(withText("Ghế VIP")).perform(click())
+        onView(withId(R.id.selectionSummary)).perform(click())
+        shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+        onView(withId(R.id.suggestPairButton)).perform(click())
+        onView(withId(R.id.legendToggleButton)).perform(click())
+        onView(withId(R.id.legendToggleButton))
+            .check(matches(withContentDescription("Mở chú giải")))
+
+        RuntimeEnvironment.setQualifiers("w800dp-h400dp-land-xxhdpi")
+        scenario.recreate()
+
+        onView(withId(R.id.landscapeRail)).check(matches(isDisplayed()))
+        onView(withId(R.id.root))
+            .check(matches(isAssignableFrom(androidx.coordinatorlayout.widget.CoordinatorLayout::class.java)))
+        onView(withId(R.id.filterButton)).check(matches(withText("Ghế VIP")))
+        onView(withId(R.id.legendToggleButton))
+            .check(matches(withContentDescription("Mở chú giải")))
+        onView(withId(R.id.selectionPanelButton)).perform(click())
+        onView(withId(R.id.selectionSummary))
+            .check(matches(withText(containsString("Đã chọn 2 ghế"))))
     }
 }
 

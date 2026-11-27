@@ -54,8 +54,12 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
 - Seat IDs remain unique and all geometry remains inside world bounds.
 - Selection and filters restore from `SavedStateHandle`.
 - Compact legend stays visible in purpose-built whitespace without covering seats.
+- Legend can collapse to a 48dp edge control, auto-collapses for map transforms, and
+  preserves its expanded state across activity recreation.
 - Filter state survives activity recreation.
 - Portrait and landscape golden screenshots remain intentional.
+- Portrait-to-landscape recreation keeps selection and filter state without a view-state
+  class mismatch or process crash.
 - Light and dark theme goldens verify both the XML surfaces and custom Canvas palette.
 - Landscape starts with the whole room visible and no required pan, keeps movie/session
   information separate from the tool rail, then focuses a seat to at least 32dp before

@@ -85,7 +85,7 @@ class SeatLegendView @JvmOverloads constructor(
             LegendItem(R.string.legend_booked, booked, Cue.HATCH),
             LegendItem(R.string.legend_locked, locked, Cue.CROSS_HATCH),
         )
-        if (width / density >= 200f) {
+        if (width / density >= 180f) {
             drawColumn(canvas, 12f * density, R.string.legend_types, typeItems)
             drawColumn(canvas, width / 2f + 4f * density, R.string.legend_states, stateItems)
         } else {

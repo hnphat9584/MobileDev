@@ -36,6 +36,7 @@ class CinemaMapView @JvmOverloads constructor(
 
     var onSeatTapped: ((Seat) -> Unit)? = null
     var onOverviewSeatFocused: ((Seat) -> Unit)? = null
+    var onTransformInteractionStarted: (() -> Unit)? = null
 
     private var seats: List<Seat> = emptyList()
     private var selectedIds: Set<String> = emptySet()
@@ -105,6 +106,7 @@ class CinemaMapView @JvmOverloads constructor(
         object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
                 transformAnimator?.cancel()
+                onTransformInteractionStarted?.invoke()
                 return true
             }
 
@@ -144,6 +146,7 @@ class CinemaMapView @JvmOverloads constructor(
                 distanceY: Float,
             ): Boolean {
                 if (e2.pointerCount != 1 || scaleDetector.isInProgress) return false
+                onTransformInteractionStarted?.invoke()
                 offsetX -= distanceX
                 offsetY -= distanceY
                 clampOffsets()
@@ -205,6 +208,7 @@ class CinemaMapView @JvmOverloads constructor(
 
     fun focusOnSeat(seatId: String) {
         val seat = seats.firstOrNull { it.id == seatId } ?: return
+        onTransformInteractionStarted?.invoke()
         val selectableScale = MIN_FOCUSED_SEAT_DP * density / REGULAR_SEAT_WIDTH
         val targetScale = maxOf(defaultScale * 2.1f, selectableScale)
             .coerceIn(minScale, maxScale)
