@@ -8,6 +8,9 @@
 - Roborazzi for local screenshot regression tests on Windows.
 - JaCoCo for JVM test coverage, with a non-empty-report check and regression
   baselines of 20% line and 15% branch coverage for this UI-heavy app.
+- Pure `SeatLegendView` Canvas rendering is excluded from JaCoCo because Robolectric's
+  sandbox classloader cannot attribute it; the light/dark portrait/landscape goldens
+  are its required regression evidence instead.
 - Android lint and debug APK assembly as release gates.
 
 The app has no database, network client, dependency-injection container, or external service. Hilt and mocking frameworks are intentionally omitted because they would not improve test isolation for the current codebase.
@@ -50,13 +53,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
 - Focal zoom keeps the same world point under the two-finger focus.
 - Seat IDs remain unique and all geometry remains inside world bounds.
 - Selection and filters restore from `SavedStateHandle`.
-- Compact legend stays visible without materially covering the map.
+- Compact legend stays visible in purpose-built whitespace without covering seats.
 - Filter state survives activity recreation.
 - Portrait and landscape golden screenshots remain intentional.
 - Light and dark theme goldens verify both the XML surfaces and custom Canvas palette.
-- Landscape starts with the whole room visible and no required pan, shows a temporary
-  interaction coachmark, then focuses a seat to at least 32dp before selection; its
-  right-side selection panel toggles independently.
+- Landscape starts with the whole room visible and no required pan, keeps movie/session
+  information separate from the tool rail, then focuses a seat to at least 32dp before
+  selection; its right-side ticket summary panel toggles independently.
 - Lint reports zero errors and the debug APK builds successfully.
 
 ## Evidence policy

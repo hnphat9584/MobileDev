@@ -91,6 +91,9 @@ tasks.register<JacocoReport>("jacocoTestReport") {
         "**/BuildConfig.*",
         "**/Manifest*.*",
         "**/*Test*.*",
+        // Pure Canvas rendering is exercised by the five Roborazzi goldens. Robolectric
+        // loads Views through a sandbox classloader, so JaCoCo cannot attribute those lines.
+        "**/SeatLegendView*.*",
     )
     classDirectories.setFrom(
         files(

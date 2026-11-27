@@ -1,8 +1,9 @@
 package com.example.cinemamap
 
 import android.content.res.Configuration
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -44,8 +45,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var selectionSummary: TextView
     private lateinit var selectionDetail: TextView
     private lateinit var selectionList: LinearLayout
+    private lateinit var selectionTotalValue: TextView
     private lateinit var suggestPairButton: MaterialButton
-    private var coachmarkCard: View? = null
     private var bottomSheetBehavior: BottomSheetBehavior<LinearLayout>? = null
     private var usesLandscapeLayout = false
 
@@ -114,8 +115,8 @@ class MainActivity : AppCompatActivity() {
         selectionSummary = findViewById(R.id.selectionSummary)
         selectionDetail = findViewById(R.id.selectionDetail)
         selectionList = findViewById(R.id.selectionList)
+        selectionTotalValue = findViewById(R.id.selectionTotalValue)
         suggestPairButton = findViewById(R.id.suggestPairButton)
-        coachmarkCard = findViewById(R.id.coachmarkCard)
         usesLandscapeLayout = findViewById<View>(R.id.landscapeRail) != null
         if (!usesLandscapeLayout) {
             val bottomSheet = findViewById<LinearLayout>(R.id.bottomSheet)
@@ -125,10 +126,6 @@ class MainActivity : AppCompatActivity() {
                     behavior.isHideable = false
                 }
         }
-        coachmarkCard?.postDelayed(
-            { coachmarkCard?.isVisible = false },
-            COACHMARK_DURATION_MS,
-        )
     }
 
     private fun configureActions() {
@@ -141,7 +138,6 @@ class MainActivity : AppCompatActivity() {
 
         cinemaMap.onSeatTapped = { seat -> handleSeatTap(seat) }
         cinemaMap.onOverviewSeatFocused = { seat ->
-            coachmarkCard?.isVisible = false
             Toast.makeText(
                 this,
                 getString(R.string.zoomed_to_select, seat.id),
@@ -250,16 +246,16 @@ class MainActivity : AppCompatActivity() {
             .sortedWith(compareBy<Seat> { it.row }.thenBy { it.number })
         val total = selectedSeats.sumOf { it.type.price }
         val visibleCount = selectedSeats.count { it.matches(state.filter) }
-        if (selectedSeats.isNotEmpty()) coachmarkCard?.isVisible = false
 
         selectionSummary.text = if (selectedSeats.isEmpty()) {
             getString(R.string.no_selection)
         } else {
-            getString(
-                R.string.selection_summary,
-                selectedSeats.size,
-                currencyFormatter.format(total),
-            )
+            getString(R.string.selection_summary, selectedSeats.size)
+        }
+        selectionTotalValue.text = if (total == 0) {
+            getString(R.string.selection_total_zero)
+        } else {
+            currencyFormatter.format(total)
         }
         selectionDetail.text = when {
             selectedSeats.isEmpty() -> getString(R.string.selection_hint)
@@ -296,16 +292,19 @@ class MainActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(58)
+            minimumHeight = dp(68)
             alpha = if (matchesFilter) 1f else 0.55f
-            setPadding(dp(4), dp(4), 0, dp(4))
-            val selectableBackground = TypedValue()
-            theme.resolveAttribute(
-                android.R.attr.selectableItemBackground,
-                selectableBackground,
-                true,
-            )
-            setBackgroundResource(selectableBackground.resourceId)
+            setPadding(0, dp(6), dp(4), dp(6))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(14).toFloat()
+                setColor(getColor(R.color.surface))
+                setStroke(dp(1), getColor(R.color.surface_variant))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(8) }
             contentDescription = getString(
                 R.string.seat_description,
                 seat.id,
@@ -319,6 +318,27 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        row.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(5), dp(44)).apply {
+                marginStart = dp(8)
+                marginEnd = dp(12)
+            }
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(3).toFloat()
+                setColor(
+                    getColor(
+                        when (seat.type) {
+                            SeatType.STANDARD -> R.color.seat_standard
+                            SeatType.VIP -> R.color.seat_vip
+                            SeatType.COUPLE -> R.color.seat_couple
+                        },
+                    ),
+                )
+                setStroke(dp(1), getColor(R.color.seat_border))
+            }
+        })
+
         row.addView(TextView(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             text = getString(
@@ -329,7 +349,11 @@ class MainActivity : AppCompatActivity() {
                 currencyFormatter.format(seat.type.price),
             )
             setTextColor(getColor(R.color.on_surface))
-            textSize = 15f
+            textSize = 14f
+            typeface = android.graphics.Typeface.create(
+                "sans-serif-medium",
+                android.graphics.Typeface.NORMAL,
+            )
         })
 
         row.addView(MaterialButton(
@@ -337,14 +361,17 @@ class MainActivity : AppCompatActivity() {
             null,
             com.google.android.material.R.attr.materialButtonOutlinedStyle,
         ).apply {
-            text = getString(R.string.remove)
             minWidth = 0
-            minimumWidth = dp(64)
+            minimumWidth = dp(48)
             minHeight = dp(48)
             insetTop = 0
             insetBottom = 0
-            cornerRadius = dp(12)
-            setTextColor(getColor(R.color.primary))
+            icon = getDrawable(R.drawable.ic_close_24)
+            iconTint = ColorStateList.valueOf(getColor(R.color.on_surface_muted))
+            iconPadding = 0
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            backgroundTintList = ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+            strokeWidth = 0
             contentDescription = getString(R.string.remove_seat_description, seat.id)
             setOnClickListener { viewModel.removeSeat(seat.id) }
         })
@@ -354,8 +381,5 @@ class MainActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private companion object {
-        const val COACHMARK_DURATION_MS = 6_000L
-    }
 }
 

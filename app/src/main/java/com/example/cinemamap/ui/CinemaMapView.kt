@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.GestureDetector
@@ -60,6 +61,11 @@ class CinemaMapView @JvmOverloads constructor(
         106f * density
     }
     private val seatRect = RectF()
+    private val seatPath = Path()
+    private val foldPath = Path()
+    private val minimapRect = RectF()
+    private val minimapViewport = RectF()
+    private val isPortrait = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
 
     private val colorBackground = context.getColor(R.color.map_background)
     private val colorRoom = context.getColor(R.color.map_room)
@@ -79,6 +85,9 @@ class CinemaMapView @JvmOverloads constructor(
     private val colorSelectedBorder = context.getColor(R.color.seat_selected_border)
     private val colorLockedBorder = context.getColor(R.color.seat_locked_border)
     private val colorSeatBorder = context.getColor(R.color.seat_border)
+    private val colorVipLabel = context.getColor(R.color.seat_vip_label)
+    private val colorCoupleLabel = context.getColor(R.color.seat_couple_label)
+    private val colorPattern = context.getColor(R.color.seat_pattern)
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -86,7 +95,7 @@ class CinemaMapView @JvmOverloads constructor(
         color = colorText
         textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create(
-            android.graphics.Typeface.DEFAULT,
+            "sans-serif-condensed",
             android.graphics.Typeface.BOLD,
         )
     }
@@ -144,6 +153,10 @@ class CinemaMapView @JvmOverloads constructor(
 
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 performClick()
+                if (isPortrait && minimapRect.contains(e.x, e.y)) {
+                    resetView()
+                    return true
+                }
                 findSeatAt(e.x, e.y)?.let { seat ->
                     if (shouldZoomBeforeSelection) {
                         focusOnSeat(seat.id)
@@ -221,6 +234,7 @@ class CinemaMapView @JvmOverloads constructor(
             drawRoom(this)
             seats.forEach { seat -> drawSeat(this, seat) }
         }
+        if (isPortrait) drawMinimap(canvas)
     }
 
     private fun drawRoom(canvas: Canvas) {
@@ -288,21 +302,139 @@ class CinemaMapView @JvmOverloads constructor(
         canvas.drawRoundRect(seatRect, 9f, 9f, strokePaint)
         strokePaint.alpha = 255
 
+        if (!isSelected && seat.status != SeatStatus.AVAILABLE) {
+            drawSeatPattern(
+                canvas,
+                seatRect,
+                crossHatch = seat.status == SeatStatus.LOCKED,
+                alpha = alpha,
+            )
+        }
+
+        if (isSelected) {
+            foldPath.reset()
+            foldPath.moveTo(seatRect.right - 16f, seatRect.top)
+            foldPath.lineTo(seatRect.right, seatRect.top)
+            foldPath.lineTo(seatRect.right, seatRect.top + 16f)
+            foldPath.close()
+            fillPaint.color = colorRoom
+            fillPaint.alpha = if (matchesFilter) 255 else 90
+            canvas.drawPath(foldPath, fillPaint)
+            fillPaint.alpha = 255
+        }
+
         textPaint.color = when {
             isSelected -> colorSelectedLabel
             seat.status == SeatStatus.LOCKED -> colorLockedLabel
+            seat.status == SeatStatus.BOOKED -> colorText
+            seat.type == SeatType.VIP -> colorVipLabel
+            seat.type == SeatType.COUPLE -> colorCoupleLabel
             else -> colorSeatLabel
         }
         textPaint.alpha = if (matchesFilter || isSelected) 255 else 70
         textPaint.textSize = if (seat.type == SeatType.COUPLE) 19f else 17f
-        val label = when {
-            seat.status == SeatStatus.LOCKED -> "× ${seat.id}"
-            isSelected -> "✓ ${seat.id}"
-            seat.status == SeatStatus.BOOKED -> "– ${seat.id}"
-            else -> seat.id
-        }
-        canvas.drawText(label, bounds.centerX, bounds.centerY + 6f, textPaint)
+        canvas.drawText(seat.id, bounds.centerX, bounds.centerY + 6f, textPaint)
         textPaint.alpha = 255
+    }
+
+    private fun drawSeatPattern(
+        canvas: Canvas,
+        rect: RectF,
+        crossHatch: Boolean,
+        alpha: Int,
+    ) {
+        seatPath.reset()
+        seatPath.addRoundRect(rect, 9f, 9f, Path.Direction.CW)
+        strokePaint.color = colorPattern
+        strokePaint.alpha = alpha.coerceAtMost(190)
+        strokePaint.strokeWidth = 2.2f / scale
+        canvas.withSave {
+            clipPath(seatPath)
+            var x = rect.left - rect.height()
+            while (x < rect.right) {
+                drawLine(x, rect.bottom, x + rect.height(), rect.top, strokePaint)
+                x += 13f
+            }
+            if (crossHatch) {
+                x = rect.left
+                while (x < rect.right + rect.height()) {
+                    drawLine(x, rect.top, x - rect.height(), rect.bottom, strokePaint)
+                    x += 13f
+                }
+            }
+        }
+        strokePaint.alpha = 255
+    }
+
+    private fun drawMinimap(canvas: Canvas) {
+        val left = 12f * density
+        val top = 12f * density
+        val miniWidth = 112f * density
+        val miniHeight = miniWidth * CinemaLayoutGenerator.WORLD_HEIGHT /
+            CinemaLayoutGenerator.WORLD_WIDTH
+        minimapRect.set(left, top, left + miniWidth, top + miniHeight)
+
+        fillPaint.color = colorRoom
+        fillPaint.alpha = 245
+        canvas.drawRoundRect(minimapRect, 14f * density, 14f * density, fillPaint)
+        fillPaint.alpha = 255
+
+        val inset = 7f * density
+        val contentLeft = minimapRect.left + inset
+        val contentTop = minimapRect.top + inset
+        val contentWidth = minimapRect.width() - inset * 2f
+        val miniScale = contentWidth / CinemaLayoutGenerator.WORLD_WIDTH
+        canvas.withSave {
+            clipRect(minimapRect)
+            translate(contentLeft, contentTop)
+            scale(miniScale, miniScale)
+            fillPaint.color = colorScreen
+            drawRoundRect(250f, 70f, 1_170f, 132f, 18f, 18f, fillPaint)
+            seats.forEach { seat ->
+                val isSelected = seat.id in selectedIds
+                fillPaint.color = seatColor(seat, isSelected)
+                val bounds = seat.bounds
+                drawRoundRect(
+                    bounds.left,
+                    bounds.top,
+                    bounds.right,
+                    bounds.bottom,
+                    6f,
+                    6f,
+                    fillPaint,
+                )
+            }
+        }
+
+        strokePaint.color = colorSeatBorder
+        strokePaint.strokeWidth = 1f * density
+        canvas.drawRoundRect(minimapRect, 14f * density, 14f * density, strokePaint)
+
+        val usableHeight = (height - reservedBottom).coerceAtLeast(1f)
+        val worldLeft = (-offsetX / scale).coerceIn(0f, CinemaLayoutGenerator.WORLD_WIDTH)
+        val worldTop = (-offsetY / scale).coerceIn(0f, CinemaLayoutGenerator.WORLD_HEIGHT)
+        val worldRight = ((width - offsetX) / scale)
+            .coerceIn(0f, CinemaLayoutGenerator.WORLD_WIDTH)
+        val worldBottom = ((usableHeight - offsetY) / scale)
+            .coerceIn(0f, CinemaLayoutGenerator.WORLD_HEIGHT)
+        minimapViewport.set(
+            contentLeft + worldLeft * miniScale,
+            contentTop + worldTop * miniScale,
+            contentLeft + worldRight * miniScale,
+            contentTop + worldBottom * miniScale,
+        )
+        strokePaint.color = colorSelected
+        strokePaint.strokeWidth = 2f * density
+        canvas.drawRect(minimapViewport, strokePaint)
+    }
+
+    private fun seatColor(seat: Seat, isSelected: Boolean): Int = when {
+        isSelected -> colorSelected
+        seat.status == SeatStatus.BOOKED -> colorBooked
+        seat.status == SeatStatus.LOCKED -> colorLocked
+        seat.type == SeatType.STANDARD -> colorStandard
+        seat.type == SeatType.VIP -> colorVip
+        else -> colorCouple
     }
 
     private fun findSeatAt(screenX: Float, screenY: Float): Seat? {

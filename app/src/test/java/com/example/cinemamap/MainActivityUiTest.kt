@@ -67,14 +67,10 @@ class MainActivityUiTest {
     @Config(sdk = [35], qualifiers = "w800dp-h400dp-land-xxhdpi")
     fun `landscape starts with room overview then focuses a seat for selection`() {
         onView(withId(R.id.landscapeRail)).check(matches(isDisplayed()))
-        onView(withText("PHÒNG 2")).check(matches(isDisplayed()))
+        onView(withText("PHI VỤ BÊN CẢNG")).check(matches(isDisplayed()))
         onView(withId(R.id.backButton)).check(matches(isDisplayed()))
-        onView(withId(R.id.mapGestureHint)).check(matches(isDisplayed()))
+        onView(withId(R.id.legendCard)).check(matches(isDisplayed()))
         onView(withId(R.id.selectionPanelButton)).check(matches(isDisplayed()))
-
-        shadowOf(Looper.getMainLooper()).idleFor(6_100, TimeUnit.MILLISECONDS)
-        onView(withId(R.id.coachmarkCard))
-            .check(matches(withEffectiveVisibility(GONE)))
 
         scenario.onActivity { activity ->
             val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
