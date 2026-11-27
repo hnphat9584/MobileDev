@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Legend popover (level_1): two groups, seat types (with price) and states. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/legendPopover"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_popover"
+    android:elevation="@dimen/elevation_level_1"
+    android:padding="@dimen/space_6">
+
+    <com.example.cinemamap.ui.SeatLegendView
+        android:id="@+id/legendFull"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:legendMode="full" />
+</FrameLayout>

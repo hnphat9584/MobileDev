@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filter controls: multi-select segmented control (seat types) + "Còn trống" switch. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/filterBar"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/touch_target"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:background="@drawable/bg_segment_track"
+        android:padding="@dimen/space_1">
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/seatTypeGroup"
+            style="@style/Widget.Cinema.SegmentedGroup"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/segmented_height"
+            android:contentDescription="@string/filter_group_description">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/filterStandardButton"
+                style="@style/Widget.Cinema.Segment"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="@string/filter_standard" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/filterVipButton"
+                style="@style/Widget.Cinema.Segment"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="@string/filter_vip" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/filterCoupleButton"
+                style="@style/Widget.Cinema.Segment"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="@string/filter_couple" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+    </FrameLayout>
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/availableOnlySwitch"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/touch_target"
+        android:layout_marginStart="@dimen/space_3"
+        android:text="@string/filter_available"
+        app:switchPadding="@dimen/space_2" />
+</LinearLayout>

@@ -1,8 +1,10 @@
 package com.example.cinemamap
 
 import com.example.cinemamap.model.CinemaLayoutGenerator
+import com.example.cinemamap.model.SeatFilter
 import com.example.cinemamap.model.SeatStatus
 import com.example.cinemamap.model.SeatType
+import com.example.cinemamap.model.matches
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,5 +41,14 @@ class CinemaLayoutGeneratorTest {
         assertEquals(CinemaLayoutGenerator.SEAT_HEIGHT, regular.bounds.bottom - regular.bounds.top)
         assertEquals(CinemaLayoutGenerator.COUPLE_SEAT_WIDTH, couple.bounds.right - couple.bounds.left)
         assertEquals(CinemaLayoutGenerator.SEAT_HEIGHT, couple.bounds.bottom - couple.bounds.top)
+    }
+
+    @Test
+    fun `sold-out couple zone makes "couple + available" a zero-result filter`() {
+        val coupleAvailable = SeatFilter(types = setOf(SeatType.COUPLE), availableOnly = true)
+
+        assertTrue(seats.filter { it.type == SeatType.COUPLE }.none { it.status == SeatStatus.AVAILABLE })
+        assertEquals(0, seats.count { it.matches(coupleAvailable) })
+        assertTrue(seats.any { it.matches(SeatFilter(types = setOf(SeatType.VIP), availableOnly = true)) })
     }
 }

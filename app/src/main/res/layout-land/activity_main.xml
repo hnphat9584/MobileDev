@@ -1,98 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    Landscape: header and filter controls share one row; the map fills the rest. Selected seats
+    live in a floating inspector (16dp from the edges, 28dp corners, 320dp wide) that collapses
+    into an "N ghế · total" pill, so the map is never fully covered.
+-->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/map_background"
     tools:ignore="InconsistentLayout">
 
     <LinearLayout
+        android:id="@+id/contentColumn"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
         <LinearLayout
-            android:id="@+id/landscapeHeader"
+            android:id="@+id/appHeader"
             android:layout_width="match_parent"
-            android:layout_height="68dp"
-            android:background="@color/surface"
+            android:layout_height="64dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp">
+            android:paddingHorizontal="@dimen/space_1">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/backButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                style="@style/Widget.Cinema.IconButton"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
                 android:contentDescription="@string/navigate_back"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:padding="12dp"
-                app:icon="@drawable/ic_arrow_back_24"
-                app:iconPadding="0dp"
-                app:iconTint="@color/on_surface" />
+                app:icon="@drawable/ic_lucide_chevron_left" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="@dimen/space_1"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/headerTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
+                    android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="@string/landscape_room_title"
-                    android:textColor="@color/on_surface"
-                    android:textSize="18sp" />
+                    android:text="@string/movie_title"
+                    android:textAppearance="@style/TextAppearance.Cinema.Title" />
 
                 <TextView
+                    android:id="@+id/headerSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
                     android:maxLines="1"
-                    android:text="@string/landscape_show_details"
-                    android:textColor="@color/on_surface_muted"
-                    android:textSize="12sp" />
+                    android:text="@string/show_details"
+                    android:textAppearance="@style/TextAppearance.Cinema.BodySmall" />
             </LinearLayout>
 
+            <include
+                layout="@layout/view_filter_bar"
+                android:layout_width="400dp"
+                android:layout_height="@dimen/touch_target"
+                android:layout_marginStart="@dimen/space_4" />
+
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/filterButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="48dp"
-                android:backgroundTint="@color/surface"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:text="@string/filter_seat_type"
-                android:textColor="@color/on_surface"
-                android:textSize="13sp"
-                app:cornerRadius="14dp"
-                app:icon="@drawable/ic_filter_list_24"
-                app:iconPadding="8dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/on_surface"
-                app:strokeColor="@color/surface_variant" />
+                android:id="@+id/legendButton"
+                style="@style/Widget.Cinema.IconButton"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:layout_marginStart="@dimen/space_2"
+                android:contentDescription="@string/show_legend"
+                app:icon="@drawable/ic_lucide_info" />
         </LinearLayout>
 
-        <View
+        <include
+            layout="@layout/view_active_filter"
             android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/surface_variant" />
-
-        <include layout="@layout/view_filter_chips" />
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginHorizontal="@dimen/space_4" />
 
         <FrameLayout
+            android:id="@+id/mapContainer"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
@@ -105,248 +95,83 @@
                 android:focusable="true"
                 android:importantForAccessibility="yes" />
 
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/emptyFilterCard"
-                android:layout_width="wrap_content"
+            <include layout="@layout/view_empty_state" />
+
+            <include
+                layout="@layout/view_zoom_controls"
+                android:layout_width="@dimen/zoom_pill_width"
                 android:layout_height="wrap_content"
-                android:layout_gravity="top|center_horizontal"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="16dp"
-                android:visibility="gone"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="4dp">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="8dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/no_filter_results"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="14sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/clearFilterButton"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="4dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:text="@string/clear_filter" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <FrameLayout
-                android:id="@+id/legendContainer"
-                android:layout_width="220dp"
-                android:layout_height="224dp"
-                android:layout_gravity="end|top"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="64dp">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/legendCard"
-                    android:layout_width="match_parent"
-                    android:layout_height="176dp"
-                    android:layout_gravity="bottom"
-                    android:visibility="gone"
-                    app:cardBackgroundColor="@color/surface"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="6dp"
-                    app:strokeColor="@color/surface_variant"
-                    app:strokeWidth="1dp">
-
-                    <com.example.cinemamap.ui.SeatLegendView
-                        android:id="@+id/legendView"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/legendToggleButton"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_gravity="end|top"
-                    android:backgroundTint="@color/surface"
-                    android:contentDescription="@string/show_legend"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:text="@string/legend_title"
-                    android:textColor="@color/on_surface"
-                    app:icon="@drawable/ic_chevron_right_24"
-                    app:iconGravity="textEnd"
-                    app:iconPadding="6dp"
-                    app:iconSize="18dp"
-                    app:iconTint="@color/on_surface"
-                    app:strokeColor="@color/surface_variant" />
-            </FrameLayout>
+                android:layout_gravity="bottom|end"
+                android:layout_margin="@dimen/space_4" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/resetButton"
+                android:id="@+id/selectionPanelButton"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_gravity="end|bottom"
-                android:layout_marginEnd="64dp"
-                android:layout_marginBottom="16dp"
-                android:backgroundTint="@color/surface"
-                android:contentDescription="@string/reset_view"
+                android:layout_height="@dimen/touch_target"
+                android:layout_gravity="top|end"
+                android:layout_margin="@dimen/space_4"
+                android:contentDescription="@string/open_selection_panel"
+                android:elevation="@dimen/elevation_level_1"
+                android:fontFeatureSettings="tnum"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:text="@string/reset_view_short"
-                android:textColor="@color/on_surface"
-                android:textSize="13sp"
-                android:visibility="gone"
-                app:cornerRadius="14dp"
-                app:icon="@drawable/ic_fit_screen_24"
-                app:iconPadding="8dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/on_surface"
-                app:strokeColor="@color/surface_variant" />
-        </FrameLayout>
-    </LinearLayout>
-
-    <FrameLayout
-        android:id="@+id/selectionPanelContainer"
-        android:layout_width="320dp"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:background="@drawable/bg_side_panel"
-        android:elevation="18dp">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/selectionPanelButton"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="48dp"
-            android:layout_height="72dp"
-            android:layout_gravity="start|center_vertical"
-            android:backgroundTint="@android:color/transparent"
-            android:contentDescription="@string/open_selection_panel"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:text="0"
-            android:textColor="@color/on_surface"
-            android:textSize="10sp"
-            app:icon="@drawable/ic_chevron_right_24"
-            app:iconGravity="top"
-            app:iconPadding="2dp"
-            app:iconSize="18dp"
-            app:iconTint="@color/on_surface" />
-
-        <LinearLayout
-            android:id="@+id/landscapeSelectionPanel"
-            android:layout_width="272dp"
-            android:layout_height="match_parent"
-            android:layout_gravity="end"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp">
-
-            <TextView
-                android:id="@+id/selectionSummary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:paddingTop="18dp"
-                android:paddingBottom="4dp"
-                android:text="@string/no_selection"
-                android:textColor="@color/on_surface"
-                android:textSize="19sp" />
-
-            <TextView
-                android:id="@+id/selectionDetail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/selection_hint"
-                android:textColor="@color/on_surface_muted"
-                android:textSize="13sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/suggestPairButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginTop="8dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="@string/suggest_pair"
-                android:textColor="@color/primary"
-                app:cornerRadius="14dp"
-                app:strokeColor="@color/primary" />
-
-            <androidx.core.widget.NestedScrollView
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_marginTop="8dp"
-                android:layout_weight="1"
-                android:fillViewport="true">
-
-                <LinearLayout
-                    android:id="@+id/selectionList"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingBottom="12dp" />
-            </androidx.core.widget.NestedScrollView>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/surface_variant" />
+                android:paddingHorizontal="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.Cinema.Label"
+                android:textColor="@color/text_primary"
+                app:backgroundTint="@color/bg"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_lucide_chevron_left"
+                app:iconPadding="@dimen/space_2"
+                app:iconSize="@dimen/icon_glyph"
+                app:iconTint="@color/text_primary"
+                app:strokeColor="@color/border_subtle"
+                app:strokeWidth="@dimen/stroke_hairline" />
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:id="@+id/selectionPanelContainer"
+                android:layout_width="@dimen/inspector_width"
+                android:layout_height="match_parent"
+                android:layout_gravity="end"
+                android:layout_margin="@dimen/space_4"
+                android:background="@drawable/bg_inspector"
+                android:elevation="@dimen/elevation_level_1"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/space_6"
+                android:paddingTop="@dimen/space_3"
+                android:paddingEnd="@dimen/space_3"
+                android:paddingBottom="@dimen/space_4"
+                android:visibility="gone">
 
-                <TextView
-                    android:id="@+id/selectionTotalLabel"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/selection_total_label"
-                    android:textColor="@color/on_surface_muted"
-                    android:textSize="13sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/touch_target"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/selectionTotalValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
-                    android:text="@string/selection_total_zero"
-                    android:textColor="@color/on_surface"
-                    android:textSize="20sp" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/selection_panel_title"
+                        android:textAppearance="@style/TextAppearance.Cinema.Title" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/closeSelectionPanelButton"
+                        style="@style/Widget.Cinema.IconButton"
+                        android:layout_width="@dimen/touch_target"
+                        android:layout_height="@dimen/touch_target"
+                        android:contentDescription="@string/close_selection_panel"
+                        app:icon="@drawable/ic_lucide_panel_right_close" />
+                </LinearLayout>
+
+                <include
+                    layout="@layout/view_selection_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginEnd="@dimen/space_3"
+                    android:layout_weight="1" />
             </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/continueButton"
-                style="@style/Widget.Material3.Button"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginBottom="16dp"
-                android:enabled="false"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="@string/continue_action"
-                android:textSize="15sp"
-                app:cornerRadius="18dp" />
-        </LinearLayout>
-    </FrameLayout>
+        </FrameLayout>
+    </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

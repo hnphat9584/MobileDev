@@ -3,13 +3,26 @@ package com.example.cinemamap.ui
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import com.example.cinemamap.R
+import com.example.cinemamap.model.PriceFormat
 import com.example.cinemamap.model.SeatType
-import com.google.android.material.color.MaterialColors
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
 
-/** Compact legend that delegates every seat sample to [SeatRenderer]. */
+/**
+ * Legend whose samples are drawn by [SeatRenderer], so it always matches the map.
+ *
+ * - `strip`: one row of the four seat states, used under the portrait map.
+ * - `full`: two groups, seat types with prices and seat states, used in the legend popover.
+ *
+ * All text widths are measured once in the constructor; onDraw only draws.
+ */
 class SeatLegendView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -17,143 +30,187 @@ class SeatLegendView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
     private val density = resources.displayMetrics.density
     private val scaledDensity = density * resources.configuration.fontScale
-    private val seatRenderer = SeatRenderer(context)
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = MaterialColors.getColor(
-            context,
-            com.google.android.material.R.attr.colorOnSurface,
-            0,
-        )
-        textSize = 12f * scaledDensity
-        typeface = android.graphics.Typeface.create(
-            "sans-serif",
-            android.graphics.Typeface.NORMAL,
-        )
+    private val renderer = SeatRenderer(context)
+    private val fullMode: Boolean
+
+    private val regularFont: Typeface = loadFont(R.font.geist_regular)
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.text_primary)
+        textSize = 14f * scaledDensity
+        typeface = regularFont
     }
-    private val headingPaint = Paint(textPaint).apply {
-        color = MaterialColors.getColor(
-            context,
-            com.google.android.material.R.attr.colorOnSurfaceVariant,
-            0,
-        )
-        textSize = 9f * scaledDensity
-        letterSpacing = 0.12f
-        typeface = android.graphics.Typeface.create(
-            "sans-serif-medium",
-            android.graphics.Typeface.NORMAL,
-        )
+    private val secondaryPaint = Paint(labelPaint).apply {
+        color = ContextCompat.getColor(context, R.color.text_secondary)
     }
+    /** The strip is a compact, canvas-drawn legend, so it uses the 12sp canvas label size. */
+    private val stripPaint = Paint(labelPaint).apply { textSize = 12f * scaledDensity }
+    private val headingPaint = Paint(secondaryPaint).apply {
+        typeface = loadFont(R.font.geist_medium)
+    }
+
     private val typeHeading = context.getString(R.string.legend_types)
     private val stateHeading = context.getString(R.string.legend_states)
-    private val labels = arrayOf(
+    private val typeLabels = arrayOf(
         context.getString(R.string.legend_standard),
         context.getString(R.string.legend_vip),
         context.getString(R.string.legend_couple),
+    )
+    private val typeValues = arrayOf(SeatType.STANDARD, SeatType.VIP, SeatType.COUPLE)
+    private val typePrices = Array(typeValues.size) { PriceFormat.vnd(typeValues[it].price) }
+    private val stateLabels = arrayOf(
+        context.getString(R.string.legend_available),
         context.getString(R.string.legend_selected),
         context.getString(R.string.legend_booked),
         context.getString(R.string.legend_locked),
     )
-    private val types = arrayOf(
-        SeatType.STANDARD,
-        SeatType.VIP,
-        SeatType.COUPLE,
-        SeatType.STANDARD,
-        SeatType.STANDARD,
-        SeatType.STANDARD,
-    )
-    private val states = arrayOf(
-        SeatRenderState.AVAILABLE,
-        SeatRenderState.AVAILABLE,
+    private val stateValues = arrayOf(
         SeatRenderState.AVAILABLE,
         SeatRenderState.SELECTED,
         SeatRenderState.BOOKED,
         SeatRenderState.LOCKED,
     )
-    private val horizontalItemWidths = intArrayOf(74, 58, 64, 94, 78, 74)
+
+    private val stripSample = 16f * density
+    private val fullSampleBox = 32f * density
+    private val fullSampleHeight = 20f * density
+    private val labelGap = 8f * density
+    private val itemGap = 12f * density
+    private val groupGap = 24f * density
+    private val rowHeight = 32f * density
+    private val headingHeight = 20f * density
+    private val stripItemWidths = FloatArray(stateLabels.size) { index ->
+        stripSample + labelGap + stripPaint.measureText(stateLabels[index]) + itemGap
+    }
+    private val maxLabelWidth = (typeLabels + stateLabels).maxOf { labelPaint.measureText(it) }
+    private val maxPriceWidth = typePrices.maxOf { secondaryPaint.measureText(it) }
+    private val typePriceWidths = FloatArray(typePrices.size) { secondaryPaint.measureText(typePrices[it]) }
 
     init {
+        val attributes = context.obtainStyledAttributes(attrs, R.styleable.SeatLegendView)
+        fullMode = attributes.getInt(R.styleable.SeatLegendView_legendMode, 0) == 1
+        attributes.recycle()
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-        contentDescription = labels.joinToString(", ")
+        contentDescription = if (fullMode) {
+            typeHeading + ": " + typeLabels.indices.joinToString(", ") {
+                typeLabels[it] + " " + typePrices[it]
+            } + ". " + stateHeading + ": " + stateLabels.joinToString(", ")
+        } else {
+            stateHeading + ": " + stateLabels.joinToString(", ")
+        }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val requestedHeight = MeasureSpec.getSize(heightMeasureSpec)
-        val horizontal = requestedHeight <= 40f * density
-        val desiredWidth = ((if (horizontal) 450f else 220f) * density).toInt()
-        val desiredHeight = ((if (horizontal) 32f else 176f) * density).toInt()
+        val desiredWidth: Float
+        val desiredHeight: Float
+        if (fullMode) {
+            desiredWidth = fullSampleBox + labelGap * 1.5f + maxLabelWidth + groupGap + maxPriceWidth
+            desiredHeight = headingHeight * 2 + rowHeight * (typeLabels.size + stateLabels.size) +
+                groupGap
+        } else {
+            desiredWidth = stripItemWidths.sum()
+            desiredHeight = 32f * density
+        }
         setMeasuredDimension(
-            resolveSize(desiredWidth, widthMeasureSpec),
-            resolveSize(desiredHeight, heightMeasureSpec),
+            resolveSize(ceil(desiredWidth).toInt(), widthMeasureSpec),
+            resolveSize(ceil(desiredHeight).toInt(), heightMeasureSpec),
         )
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (height <= 40f * density) {
-            drawHorizontal(canvas)
-        } else {
-            val contentLeft = 12f * density
-            val contentWidth = width - contentLeft * 2f
-            drawColumn(canvas, contentLeft, 0f, typeHeading, 0)
-            drawColumn(
+        if (fullMode) drawFull(canvas) else drawStrip(canvas)
+    }
+
+    private fun drawStrip(canvas: Canvas) {
+        var left = 0f
+        val centerY = height / 2f
+        val baseline = centerY - (stripPaint.ascent() + stripPaint.descent()) / 2f
+        for (index in stateLabels.indices) {
+            if (left + stripItemWidths[index] - itemGap > width) break
+            drawSample(canvas, left, centerY, stripSample, stripSample, SeatType.STANDARD, stateValues[index])
+            canvas.drawText(stateLabels[index], left + stripSample + labelGap, baseline, stripPaint)
+            left += stripItemWidths[index]
+        }
+    }
+
+    private fun drawFull(canvas: Canvas) {
+        var top = 0f
+        top = drawHeading(canvas, typeHeading, top)
+        for (index in typeLabels.indices) {
+            drawRow(
                 canvas,
-                contentLeft + contentWidth / 2f + 4f * density,
-                0f,
-                stateHeading,
-                3,
+                top,
+                typeValues[index],
+                SeatRenderState.AVAILABLE,
+                typeLabels[index],
+                index,
             )
+            top += rowHeight
+        }
+        top += groupGap
+        top = drawHeading(canvas, stateHeading, top)
+        for (index in stateLabels.indices) {
+            drawRow(canvas, top, SeatType.STANDARD, stateValues[index], stateLabels[index], NO_PRICE)
+            top += rowHeight
         }
     }
 
-    private fun drawHorizontal(canvas: Canvas) {
-        var left = 8f * density
-        for (index in labels.indices) {
-            drawSample(canvas, left, 8f * density, types[index], states[index], 16f)
-            canvas.drawText(
-                labels[index],
-                left + 22f * density,
-                21f * density,
-                textPaint,
-            )
-            left += horizontalItemWidths[index] * density
-        }
+    private fun drawHeading(canvas: Canvas, text: String, top: Float): Float {
+        canvas.drawText(text, 0f, top - headingPaint.ascent(), headingPaint)
+        return top + headingHeight
     }
 
-    private fun drawColumn(
+    private fun drawRow(
         canvas: Canvas,
-        left: Float,
-        top: Float,
-        heading: String,
-        firstItem: Int,
-    ) {
-        canvas.drawText(heading, left, top + 18f * density, headingPaint)
-        for (offset in 0..2) {
-            val index = firstItem + offset
-            val itemTop = top + (27f + offset * 20f) * density
-            drawSample(canvas, left, itemTop, types[index], states[index], 18f)
-            canvas.drawText(
-                labels[index],
-                left + 25f * density,
-                itemTop + 12f * density,
-                textPaint,
-            )
-        }
-    }
-
-    private fun drawSample(
-        canvas: Canvas,
-        left: Float,
         top: Float,
         type: SeatType,
         state: SeatRenderState,
-        sampleSizeDp: Float,
+        label: String,
+        priceIndex: Int,
     ) {
-        val sampleWidth = sampleSizeDp * density
-        val sampleScale = sampleWidth / seatRenderer.seatWidth(type)
+        val centerY = top + rowHeight / 2f
+        val baseline = centerY - (labelPaint.ascent() + labelPaint.descent()) / 2f
+        drawSample(canvas, 0f, centerY, fullSampleBox, fullSampleHeight, type, state)
+        canvas.drawText(label, fullSampleBox + labelGap * 1.5f, baseline, labelPaint)
+        if (priceIndex != NO_PRICE) {
+            canvas.drawText(
+                typePrices[priceIndex],
+                width - typePriceWidths[priceIndex],
+                baseline,
+                secondaryPaint,
+            )
+        }
+    }
+
+    /** Fits a seat sample into a [boxWidth] x [boxHeight] box, left-aligned and vertically centred. */
+    private fun drawSample(
+        canvas: Canvas,
+        left: Float,
+        centerY: Float,
+        boxWidth: Float,
+        boxHeight: Float,
+        type: SeatType,
+        state: SeatRenderState,
+    ) {
+        val seatWidth = renderer.seatWidth(type)
+        val scale = min(boxWidth / seatWidth, boxHeight / renderer.seatHeight)
         canvas.save()
-        canvas.translate(left, top)
-        canvas.scale(sampleScale, sampleScale)
-        seatRenderer.drawSeat(canvas, type, state, 255)
+        canvas.translate(left, centerY - renderer.seatHeight * scale / 2f)
+        canvas.scale(scale, scale)
+        renderer.drawSeat(canvas, type, state, 255)
         canvas.restore()
+    }
+
+    private fun loadFont(id: Int): Typeface = try {
+        ResourcesCompat.getFont(context, id) ?: Typeface.DEFAULT
+    } catch (_: Exception) {
+        Typeface.DEFAULT
+    }
+
+    internal val stripContentWidth: Float
+        get() = max(0f, stripItemWidths.sum() - itemGap)
+
+    private companion object {
+        const val NO_PRICE = -1
     }
 }

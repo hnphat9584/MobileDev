@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- level_1 popover: bg + 1px border_subtle, 20dp corners. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/bg" />
+    <stroke
+        android:width="@dimen/stroke_hairline"
+        android:color="@color/border_subtle" />
+    <corners android:radius="@dimen/radius_lg" />
+</shape>

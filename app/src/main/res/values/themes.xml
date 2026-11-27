@@ -1,21 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.CinemaSpatialMap" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Base.Theme.CinemaSpatialMap" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- One accent. Everything else is a neutral token. -->
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
-        <item name="colorSecondary">@color/secondary</item>
-        <item name="android:colorAccent">@color/secondary</item>
-        <item name="android:windowBackground">@color/surface</item>
-        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="colorSecondary">@color/primary</item>
+        <item name="colorOnSecondary">@color/on_primary</item>
+        <item name="colorTertiary">@color/primary</item>
+        <item name="colorSurface">@color/bg</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorSurfaceContainerLowest">@color/bg</item>
+        <item name="colorSurfaceContainerLow">@color/bg</item>
+        <item name="colorSurfaceContainer">@color/bg</item>
+        <item name="colorSurfaceContainerHigh">@color/bg</item>
+        <item name="colorSurfaceContainerHighest">@color/surface_sunken</item>
+        <item name="colorSurfaceVariant">@color/surface_sunken</item>
+        <item name="colorOutline">@color/border_default</item>
+        <item name="colorOutlineVariant">@color/border_subtle</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:fontFamily">sans</item>
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="fontFamily">@font/geist</item>
+        <item name="materialSwitchStyle">@style/Widget.Cinema.Switch</item>
     </style>
 
-    <style name="TextAppearance.Cinema.ToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textSize">20sp</item>
-        <item name="android:letterSpacing">0.01</item>
+    <style name="Theme.CinemaSpatialMap" parent="Base.Theme.CinemaSpatialMap">
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>
-

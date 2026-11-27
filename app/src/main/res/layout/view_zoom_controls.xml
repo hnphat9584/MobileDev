@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vertical zoom pill (level_1): zoom in, zoom out, Reset View. Separated by space, not rules. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/zoomControls"
+    android:layout_width="@dimen/zoom_pill_width"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_pill"
+    android:elevation="@dimen/elevation_level_1"
+    android:orientation="vertical"
+    android:paddingVertical="@dimen/space_1">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/zoomInButton"
+        style="@style/Widget.Cinema.IconButton"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:contentDescription="@string/zoom_in"
+        app:icon="@drawable/ic_lucide_plus" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/zoomOutButton"
+        style="@style/Widget.Cinema.IconButton"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:contentDescription="@string/zoom_out"
+        app:icon="@drawable/ic_lucide_minus" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/resetButton"
+        style="@style/Widget.Cinema.IconButton"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:contentDescription="@string/reset_view"
+        app:icon="@drawable/ic_lucide_rotate_ccw" />
+</LinearLayout>

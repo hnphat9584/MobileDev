@@ -34,7 +34,7 @@ class SelectionPresentationTest {
     fun `selected seats are sorted and summarized against active filter`() {
         val result = state(
             selectedIds = setOf(standard.id, vip.id),
-            filter = SeatFilter.VIP,
+            filter = SeatFilter(types = setOf(SeatType.VIP)),
         ).toSelectionPresentation()
 
         assertEquals(listOf(vip.id, standard.id), result.seats.map(Seat::id))
@@ -50,7 +50,7 @@ class SelectionPresentationTest {
         val onlyStandardState = CinemaUiState(
             seats = listOf(standard),
             selectedIds = setOf(standard.id),
-            filter = SeatFilter.VIP,
+            filter = SeatFilter(types = setOf(SeatType.VIP)),
         )
 
         val result = onlyStandardState.toSelectionPresentation()

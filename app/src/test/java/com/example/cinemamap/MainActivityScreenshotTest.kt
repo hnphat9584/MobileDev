@@ -42,6 +42,26 @@ class MainActivityScreenshotTest {
     }
 
     @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h800dp-xxhdpi")
+    fun portraitSelectionSheet() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            onView(withId(R.id.suggestPairButton)).perform(click())
+            onView(withId(R.id.selectionSummaryRow)).perform(click())
+            onView(isRoot()).captureRoboImage()
+        }
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h800dp-xxhdpi")
+    fun portraitNoFilterResults() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            onView(withId(R.id.filterCoupleButton)).perform(click())
+            onView(withId(R.id.availableOnlySwitch)).perform(click())
+            onView(isRoot()).captureRoboImage()
+        }
+    }
+
+    @Test
     @Config(sdk = [35], qualifiers = "w400dp-h800dp-night-xxhdpi")
     fun darkPortrait() {
         ActivityScenario.launch(MainActivity::class.java).use {

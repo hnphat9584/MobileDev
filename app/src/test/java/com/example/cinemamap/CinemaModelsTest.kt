@@ -6,6 +6,7 @@ import com.example.cinemamap.model.SeatStatus
 import com.example.cinemamap.model.SeatType
 import com.example.cinemamap.model.WorldRect
 import com.example.cinemamap.model.matches
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,19 +31,34 @@ class CinemaModelsTest {
     }
 
     @Test
-    fun `seat filter matches type and status independently`() {
-        val expectedMatches = setOf(
-            SeatFilter.ALL,
-            SeatFilter.VIP,
-            SeatFilter.BOOKED,
-        )
+    fun `empty filter matches everything`() {
+        assertTrue(seat.matches(SeatFilter.ALL))
+        assertFalse(SeatFilter.ALL.isActive)
+    }
 
-        SeatFilter.entries.forEach { filter ->
-            if (filter in expectedMatches) {
-                assertTrue("Expected $filter to match", seat.matches(filter))
-            } else {
-                assertFalse("Expected $filter not to match", seat.matches(filter))
-            }
-        }
+    @Test
+    fun `seat types combine with OR`() {
+        assertTrue(seat.matches(SeatFilter(types = setOf(SeatType.VIP))))
+        assertTrue(seat.matches(SeatFilter(types = setOf(SeatType.STANDARD, SeatType.VIP))))
+        assertFalse(seat.matches(SeatFilter(types = setOf(SeatType.STANDARD, SeatType.COUPLE))))
+    }
+
+    @Test
+    fun `available only combines with the type set using AND`() {
+        val bookedVip = SeatFilter(types = setOf(SeatType.VIP), availableOnly = true)
+        assertFalse(seat.matches(bookedVip))
+        assertTrue(seat.copy(status = SeatStatus.AVAILABLE).matches(bookedVip))
+        assertFalse(seat.copy(status = SeatStatus.LOCKED).matches(SeatFilter(availableOnly = true)))
+    }
+
+    @Test
+    fun `toggling a type keeps the other filter parts`() {
+        val filter = SeatFilter(availableOnly = true)
+            .withType(SeatType.VIP, enabled = true)
+            .withType(SeatType.COUPLE, enabled = true)
+            .withType(SeatType.VIP, enabled = false)
+        assertEquals(setOf(SeatType.COUPLE), filter.types)
+        assertTrue(filter.availableOnly)
+        assertTrue(filter.isActive)
     }
 }

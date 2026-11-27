@@ -2,16 +2,23 @@ package com.example.cinemamap.model
 
 object CinemaLayoutGenerator {
     const val WORLD_WIDTH = 640f
-    const val WORLD_HEIGHT = 638f
+    const val WORLD_HEIGHT = 686f
     const val REGULAR_SEAT_WIDTH = 28f
-    const val COUPLE_SEAT_WIDTH = 62f
+    const val COUPLE_SEAT_WIDTH = 60f
     const val SEAT_HEIGHT = 28f
     const val SEAT_GAP = 6f
     const val AISLE_WIDTH = 24f
     const val SEAT_AREA_LEFT = 44f
     const val REGULAR_TOP = 92f
-    const val VIP_TOP = 290f
-    const val COUPLE_TOP = 488f
+    const val VIP_TOP = 306f
+    const val COUPLE_TOP = 532f
+
+    // Zone bands (drawn behind the VIP and couple zones): 24 units of white space between
+    // zones, 12 units of padding around the seats and room for the zone label at the top.
+    const val VIP_ZONE_TOP = 280f
+    const val VIP_ZONE_BOTTOM = 482f
+    const val COUPLE_ZONE_TOP = 506f
+    const val COUPLE_ZONE_BOTTOM = 674f
 
     fun generate(): List<Seat> {
         val seats = mutableListOf<Seat>()
@@ -65,7 +72,7 @@ object CinemaLayoutGenerator {
                     number = columnIndex + 1,
                     zone = "Khu ghế đôi",
                     type = SeatType.COUPLE,
-                    status = statusFor(serial),
+                    status = coupleStatusFor(serial),
                     bounds = WorldRect(
                         x,
                         y,
@@ -78,6 +85,13 @@ object CinemaLayoutGenerator {
 
         return seats
     }
+
+    /**
+     * Mock data: the couple zone is sold out (booked, with a few locked seats), so the
+     * combined filter "Đôi + Còn trống" demonstrates the required no-result message.
+     */
+    private fun coupleStatusFor(serial: Int): SeatStatus =
+        if (serial % 7 == 0) SeatStatus.LOCKED else SeatStatus.BOOKED
 
     private fun statusFor(serial: Int): SeatStatus = when {
         serial % 19 == 0 -> SeatStatus.LOCKED

@@ -1,66 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Cinema Spatial Map</string>
-    <string name="seat_header_title">PHI VỤ BÊN CẢNG</string>
-    <string name="show_details">Phòng 2 • 19:30 • 2D Phụ đề</string>
-    <string name="landscape_room_title">PHI VỤ BÊN CẢNG</string>
-    <string name="landscape_show_details">Phòng 2 • 19:30 • 2D Phụ đề</string>
+    <string name="movie_title">Phi vụ bên cảng</string>
+    <string name="show_details">Phòng 2, 19:30, 2D phụ đề</string>
     <string name="navigate_back">Quay lại</string>
-    <string name="map_description">Sơ đồ ghế rạp phim có thể kéo, thu phóng và chạm chọn</string>
-    <string name="landscape_gesture_hint">Chạm ghế để phóng • Chạm lại để chọn</string>
+    <string name="map_description">Sơ đồ ghế rạp phim, kéo để di chuyển, chụm hai ngón để thu phóng, chạm để chọn ghế</string>
     <string name="zoomed_to_select">Đã phóng tới ghế %1$s. Chạm lần nữa để chọn.</string>
-    <string name="filter_short">Lọc</string>
-    <string name="filter_active_short">%1$s</string>
-    <string name="filter_seat_type">Loại ghế</string>
-    <string name="filter_seat_type_active">Loại ghế: %1$s</string>
-    <string name="filter_standard_price">Thường · 90K</string>
-    <string name="filter_vip_price">VIP · 130K</string>
-    <string name="filter_couple_price">Đôi · 220K</string>
-    <string name="filter_available_only">Chỉ ghế trống</string>
-    <string name="clear_filter">Xóa lọc</string>
-    <string name="no_filter_results">Không có ghế phù hợp với bộ lọc</string>
-    <string name="reset_short">Toàn cảnh</string>
-    <string name="selected_count_initial">Ghế\n0</string>
-    <string name="selected_count_short">Ghế\n%1$d</string>
-    <string name="close_selection_panel">Đóng danh sách ghế đã chọn</string>
-    <string name="open_selection_panel">Mở danh sách ghế đã chọn</string>
-    <string name="selection_panel_expanded">Danh sách ghế đang mở</string>
-    <string name="selection_panel_collapsed">Danh sách ghế đang thu gọn</string>
-    <string name="filter_active">Lọc: %1$s</string>
-    <string name="map_section_title">Sơ đồ ghế</string>
+
+    <!-- Canvas labels (drawn in CinemaMapView). -->
+    <string name="map_screen_label">Màn hình</string>
+    <string name="map_zone_vip">Khu VIP</string>
+    <string name="map_zone_couple">Khu ghế đôi</string>
+
+    <!-- Filter. -->
+    <string name="filter_group_description">Lọc theo loại ghế, chọn được nhiều loại</string>
+    <string name="filter_standard">Thường</string>
+    <string name="filter_vip">VIP</string>
+    <string name="filter_couple">Đôi</string>
+    <string name="filter_available">Còn trống</string>
+    <string name="active_filter_separator">", "</string>
+    <string name="active_filter_line">%1$s ·</string>
+    <string name="clear_filter">Xoá</string>
+    <string name="clear_filter_description">Xoá bộ lọc đang áp dụng</string>
+    <string name="clear_all_filters">Xoá bộ lọc</string>
+    <string name="no_filter_results">Không có ghế phù hợp</string>
+
+    <!-- Map controls. -->
+    <string name="zoom_in">Phóng to</string>
+    <string name="zoom_out">Thu nhỏ</string>
     <string name="reset_view">Đặt lại góc nhìn</string>
-    <string name="reset_view_short">Toàn cảnh</string>
-    <string name="legend_types">LOẠI GHẾ</string>
-    <string name="legend_states">TRẠNG THÁI</string>
+
+    <!-- Legend. -->
+    <string name="show_legend">Mở chú thích</string>
+    <string name="legend_types">Loại ghế</string>
+    <string name="legend_states">Trạng thái</string>
     <string name="legend_standard">Thường</string>
     <string name="legend_vip">VIP</string>
     <string name="legend_couple">Ghế đôi</string>
+    <string name="legend_available">Trống</string>
     <string name="legend_selected">Đang chọn</string>
     <string name="legend_booked">Đã đặt</string>
-    <string name="legend_locked">Bị khóa</string>
-    <string name="legend_title">Chú thích</string>
-    <string name="hide_legend">Ẩn chú giải</string>
-    <string name="show_legend">Mở chú giải</string>
-    <string name="legend_expanded">Chú giải đang mở</string>
-    <string name="legend_collapsed">Chú giải đang thu gọn</string>
+    <string name="legend_locked">Bị khoá</string>
+
+    <!-- Selection sheet / inspector. -->
     <string name="no_selection">Chưa chọn ghế</string>
-    <string name="selection_hint">Chạm ghế trống để thêm vào danh sách</string>
-    <string name="selection_summary">Đã chọn %1$d ghế</string>
-    <string name="selection_total_label">Tạm tính</string>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d ghế</item>
+        <item quantity="other">%1$d ghế</item>
+    </plurals>
+    <plurals name="selection_pill">
+        <item quantity="one">%1$d ghế · %2$s</item>
+        <item quantity="other">%1$d ghế · %2$s</item>
+    </plurals>
+    <string name="selection_ids_separator">", "</string>
     <string name="selection_total_zero">0 đ</string>
+    <string name="selection_panel_title">Ghế đã chọn</string>
     <string name="continue_action">Tiếp tục</string>
     <string name="continue_ready">Đã sẵn sàng tiếp tục với %1$d ghế</string>
-    <string name="selection_locate_hint">Chạm một mục để định vị ghế trên sơ đồ</string>
-    <string name="selection_filtered_count">%1$d/%2$d ghế phù hợp bộ lọc hiện tại</string>
     <string name="suggest_pair">Gợi ý 2 ghế</string>
     <string name="suggestion_applied">Đã chọn cặp ghế %1$s</string>
     <string name="suggestion_unavailable">Không tìm thấy ghế liền nhau phù hợp</string>
-    <string name="selection_row">%1$s  ·  %2$s\n%3$s  ·  %4$s</string>
-    <string name="remove">×</string>
-    <string name="remove_seat_description">Xóa ghế %1$s khỏi lựa chọn</string>
-    <string name="seat_description">Ghế %1$s, %2$s, %3$s</string>
-    <string name="seat_booked">Ghế %1$s đã được đặt</string>
-    <string name="seat_locked">Ghế %1$s đang bị khóa</string>
-    <string name="view_reset_done">Đã đặt lại góc nhìn</string>
-</resources>
+    <string name="selection_row_meta">%1$s · %2$s</string>
+    <string name="remove_seat_description">Xoá ghế %1$s khỏi lựa chọn</string>
+    <string name="locate_seat_description">Ghế %1$s, %2$s, %3$s. Chạm để định vị trên sơ đồ</string>
+    <string name="open_selection_panel">Mở danh sách ghế đã chọn</string>
+    <string name="close_selection_panel">Thu gọn danh sách ghế đã chọn</string>
+    <string name="selection_panel_expanded">Danh sách ghế đang mở</string>
+    <string name="selection_panel_collapsed">Danh sách ghế đang thu gọn</string>
 
+    <!-- Seat feedback and accessibility. -->
+    <string name="seat_a11y">Ghế %1$s, %2$s, %3$s, %4$s</string>
+    <string name="seat_a11y_selected">Ghế %1$s, %2$s, %3$s, đang chọn</string>
+    <string name="seat_a11y_filtered">, không khớp bộ lọc</string>
+    <string name="seat_booked">Ghế %1$s đã được đặt</string>
+    <string name="seat_locked">Ghế %1$s đang bị khoá</string>
+</resources>

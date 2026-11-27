@@ -1,33 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The single accent. Only selected seats, the primary action and the screen line use it. -->
     <color name="primary">#5B2678</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="secondary">#F47B4B</color>
-    <color name="surface">#FFFBFE</color>
-    <color name="surface_variant">#E8E0EA</color>
-    <color name="on_surface">#211824</color>
-    <color name="on_surface_muted">#625868</color>
-    <color name="on_primary_muted">#EEE4F2</color>
-    <color name="map_background">#F7F2F6</color>
-    <color name="map_room">#FFFBFE</color>
-    <color name="map_screen">#934B9F</color>
-    <color name="map_on_screen">#FFFFFF</color>
-    <color name="map_text">#211824</color>
-    <color name="map_seat_label">#211824</color>
-    <color name="map_selected_label">#2B1420</color>
-    <color name="map_locked_label">#3F3544</color>
-    <color name="map_aisle">#ECE5EC</color>
-    <color name="seat_standard">#FFFCF8</color>
-    <color name="seat_vip">#B26A00</color>
-    <color name="seat_couple">#F09AAE</color>
-    <color name="seat_booked">#D8D1DB</color>
-    <color name="seat_locked">#F2ECF3</color>
-    <color name="seat_selected">#FF7A45</color>
-    <color name="seat_selected_border">#9A3B18</color>
-    <color name="seat_locked_border">#79697F</color>
-    <color name="seat_border">#8B7A90</color>
-    <color name="seat_vip_label">#FFFFFF</color>
-    <color name="seat_couple_label">#3B2029</color>
-    <color name="seat_pattern">#766B7A</color>
+
+    <!-- Quiet Canvas tokens (role-based). 90% neutrals + one accent (colorPrimary). -->
+    <color name="bg">#FFFFFF</color>
+    <color name="surface_sunken">#F5F5F5</color>
+    <color name="border_subtle">#EBEBEB</color>
+    <color name="border_default">#C8C8C8</color>
+    <color name="icon_muted">#8A8A8A</color>
+    <color name="text_primary">#181818</color>
+    <color name="text_secondary">#6A6A6A</color>
+    <color name="on_accent">#FFFFFF</color>
 </resources>
 

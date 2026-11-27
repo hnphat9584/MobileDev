@@ -67,6 +67,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
     implementation("com.google.android.material:material:1.14.0")
+    implementation("androidx.customview:customview:1.2.0")
+    implementation("androidx.dynamicanimation:dynamicanimation:1.1.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.test:core-ktx:1.7.0")

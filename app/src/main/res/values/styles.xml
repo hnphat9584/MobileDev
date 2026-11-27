@@ -1,15 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Widget.Cinema.FilterChip" parent="Widget.Material3.Chip.Filter">
-        <item name="android:layout_height">32dp</item>
-        <item name="android:minHeight">32dp</item>
-        <item name="chipMinHeight">32dp</item>
-        <item name="chipCornerRadius">8dp</item>
-        <item name="chipBackgroundColor">@color/filter_chip_background</item>
-        <item name="android:textColor">@color/filter_chip_text</item>
-        <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
-        <item name="chipStrokeWidth">1dp</item>
-        <item name="checkedIconVisible">true</item>
-        <item name="ensureMinTouchTargetSize">true</item>
+    <!-- Type scale (Geist). Hierarchy comes from weight and colour, never size above 18sp. -->
+    <style name="TextAppearance.Cinema.Title" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">@font/geist_semibold</item>
+        <item name="fontFamily">@font/geist_semibold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="TextAppearance.Cinema.Body" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/geist_regular</item>
+        <item name="fontFamily">@font/geist_regular</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="TextAppearance.Cinema.BodyStrong" parent="TextAppearance.Cinema.Body">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="fontFamily">@font/geist_medium</item>
+    </style>
+
+    <style name="TextAppearance.Cinema.BodySmall" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/geist_regular</item>
+        <item name="fontFamily">@font/geist_regular</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="TextAppearance.Cinema.Label" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="fontFamily">@font/geist_medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- Segmented multi-select control: sunken track, selected cell is a flat white tile. -->
+    <style name="Widget.Cinema.SegmentedGroup" parent="Widget.Material3.MaterialButtonToggleGroup">
+        <item name="singleSelection">false</item>
+        <item name="selectionRequired">false</item>
+        <item name="innerCornerSize">@dimen/radius_sm</item>
+        <item name="android:spacing">0dp</item>
+    </style>
+
+    <style name="Widget.Cinema.Segment" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/space_2</item>
+        <item name="android:paddingEnd">@dimen/space_2</item>
+        <item name="android:checkable">true</item>
+        <item name="android:textAppearance">@style/TextAppearance.Cinema.Label</item>
+        <item name="android:textColor">@color/segment_text</item>
+        <item name="backgroundTint">@color/segment_background</item>
+        <item name="strokeColor">@color/segment_stroke</item>
+        <item name="strokeWidth">@dimen/stroke_hairline</item>
+        <item name="cornerRadius">@dimen/radius_sm</item>
+        <item name="rippleColor">@color/border_subtle</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="Widget.Cinema.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="android:textAppearance">@style/TextAppearance.Cinema.Label</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <!-- Text-only action in the accent colour ("Xoá", "Xoá bộ lọc", "Gợi ý 2 ghế"). -->
+    <style name="Widget.Cinema.TextAction" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/space_2</item>
+        <item name="android:paddingEnd">@dimen/space_2</item>
+        <item name="android:textAppearance">@style/TextAppearance.Cinema.Label</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
+    <!-- Primary action: one per screen. -->
+    <style name="Widget.Cinema.PrimaryButton" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Cinema.Label</item>
+        <item name="cornerRadius">@dimen/radius_sm</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
+    <!-- 48dp icon button with an 18dp Lucide glyph. -->
+    <style name="Widget.Cinema.IconButton" parent="Widget.Material3.Button.IconButton">
+        <item name="android:minWidth">@dimen/touch_target</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="iconSize">@dimen/icon_glyph</item>
+        <item name="iconTint">@color/icon_button_tint</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="android:padding">0dp</item>
+        <item name="rippleColor">@color/border_subtle</item>
     </style>
 </resources>

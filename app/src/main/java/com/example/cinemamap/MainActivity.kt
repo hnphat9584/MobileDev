@@ -2,51 +2,61 @@ package com.example.cinemamap
 
 import android.animation.ValueAnimator
 import android.content.res.Configuration
-import android.content.res.ColorStateList
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
-import android.view.animation.AccelerateInterpolator
-import android.view.animation.DecelerateInterpolator
+import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.PopupMenu
+import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.cinemamap.model.PriceFormat
 import com.example.cinemamap.model.Seat
 import com.example.cinemamap.model.SeatFilter
-import com.example.cinemamap.model.SeatGuidance
 import com.example.cinemamap.model.SeatStatus
 import com.example.cinemamap.model.SeatType
 import com.example.cinemamap.model.matches
 import com.example.cinemamap.ui.CinemaMapView
 import com.example.cinemamap.ui.CinemaUiState
 import com.example.cinemamap.ui.CinemaViewModel
+import com.example.cinemamap.ui.SeatRenderState
+import com.example.cinemamap.ui.SeatSwatchView
 import com.example.cinemamap.ui.toSelectionPresentation
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.chip.Chip
+import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.materialswitch.MaterialSwitch
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
-import java.util.Locale
 
+/**
+ * Hosts the map and the selection surface. Both read the same [CinemaViewModel] state, which is
+ * backed by SavedStateHandle, so selection and filter survive rotation and process recreation.
+ * Purely visual UI state (sheet/inspector expanded) is kept in the instance state bundle.
+ */
 class MainActivity : AppCompatActivity() {
     private val viewModel: CinemaViewModel by viewModels()
 
     private lateinit var cinemaMap: CinemaMapView
-    private lateinit var filterButton: MaterialButton
+    private lateinit var seatTypeGroup: MaterialButtonToggleGroup
+    private lateinit var availableOnlySwitch: MaterialSwitch
+    private lateinit var activeFilterRow: View
+    private lateinit var activeFilterText: TextView
+    private lateinit var emptyState: View
     private lateinit var selectionSummary: TextView
     private lateinit var selectionDetail: TextView
     private lateinit var selectionList: LinearLayout
@@ -54,82 +64,83 @@ class MainActivity : AppCompatActivity() {
     private lateinit var suggestPairButton: MaterialButton
     private lateinit var continueButton: MaterialButton
     private lateinit var resetButton: MaterialButton
-    private lateinit var clearFilterChip: Chip
-    private lateinit var emptyFilterCard: View
-    private lateinit var clearFilterButton: MaterialButton
-    private lateinit var legendContainer: View
-    private lateinit var legendCard: View
-    private var legendToggleButton: MaterialButton? = null
-    private var bottomSheetBehavior: BottomSheetBehavior<LinearLayout>? = null
-    private var usesLandscapeLayout = false
-    private var legendExpanded = true
-    private var selectionPanelExpanded = false
-    private var selectedSeatCount = 0
-    private var showedEmptyFilterState = false
+    private var bottomSheetBehavior: BottomSheetBehavior<View>? = null
+    private var selectionPanelButton: MaterialButton? = null
+    private var selectionPanelContainer: View? = null
+    private var legendPopup: PopupWindow? = null
+    private var legendStrip: View? = null
 
-    private val currencyFormatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("vi-VN"))
+    private var selectionPanelExpanded = false
+    private var restoredSheetState = BottomSheetBehavior.STATE_COLLAPSED
+    private var selectedSeatCount = 0
+    private var showedEmptyState = false
+    private var renderingFilter = false
+    private var sheetBottomInset = 0
+    private var systemTopInset = 0
+    private var sheetSlideOffset = 0f
+    private var mapTransformed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val isLandscape = resources.configuration.orientation ==
-            Configuration.ORIENTATION_LANDSCAPE
-        val restoresLandscapeLegend = isLandscape &&
-            savedInstanceState?.getBoolean(KEY_WAS_LANDSCAPE, false) == true
-        legendExpanded = when {
-            !isLandscape -> true
-            restoresLandscapeLegend -> savedInstanceState
-                ?.getBoolean(KEY_LEGEND_EXPANDED, false) ?: false
-            else -> false
-        }
-        selectionPanelExpanded = savedInstanceState
-            ?.getBoolean(KEY_SELECTION_PANEL_EXPANDED, false) ?: false
+        selectionPanelExpanded =
+            savedInstanceState?.getBoolean(KEY_SELECTION_PANEL_EXPANDED) ?: false
+        restoredSheetState = savedInstanceState
+            ?.getInt(KEY_SHEET_STATE, BottomSheetBehavior.STATE_COLLAPSED)
+            ?: BottomSheetBehavior.STATE_COLLAPSED
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
-        configureSystemBars()
         bindViews()
+        configureSystemBars()
         configureActions()
         observeState()
     }
 
+    private fun bindViews() {
+        cinemaMap = findViewById(R.id.cinemaMap)
+        seatTypeGroup = findViewById(R.id.seatTypeGroup)
+        availableOnlySwitch = findViewById(R.id.availableOnlySwitch)
+        activeFilterRow = findViewById(R.id.activeFilterRow)
+        activeFilterText = findViewById(R.id.activeFilterText)
+        emptyState = findViewById(R.id.emptyState)
+        selectionSummary = findViewById(R.id.selectionSummary)
+        selectionDetail = findViewById(R.id.selectionDetail)
+        selectionList = findViewById(R.id.selectionList)
+        selectionTotalValue = findViewById(R.id.selectionTotalValue)
+        suggestPairButton = findViewById(R.id.suggestPairButton)
+        continueButton = findViewById(R.id.continueButton)
+        resetButton = findViewById(R.id.resetButton)
+        selectionPanelButton = findViewById(R.id.selectionPanelButton)
+        selectionPanelContainer = findViewById(R.id.selectionPanelContainer)
+        legendStrip = findViewById(R.id.legendStrip)
+
+        findViewById<View>(R.id.bottomSheet)?.let(::configureBottomSheet)
+        if (selectionPanelContainer != null) {
+            setSelectionPanelExpanded(selectionPanelExpanded, animate = false)
+        }
+    }
+
+    /** Pads the root by the system bars and display cutout (both rotations in landscape). */
     private fun configureSystemBars() {
         val root = findViewById<View>(R.id.root)
-        val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
-        val rootPaddingLeft = root.paddingLeft
-        val rootPaddingTop = root.paddingTop
-        val rootPaddingRight = root.paddingRight
-        val rootPaddingBottom = root.paddingBottom
-        val toolbarHeight = toolbar?.layoutParams?.height ?: 0
-        val toolbarPaddingTop = toolbar?.paddingTop ?: 0
-
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val safeInsets = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or
-                    WindowInsetsCompat.Type.displayCutout(),
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val safe = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
             )
-            if (toolbar != null) {
-                root.updatePadding(
-                    left = rootPaddingLeft + safeInsets.left,
-                    top = rootPaddingTop,
-                    right = rootPaddingRight + safeInsets.right,
-                    bottom = rootPaddingBottom + safeInsets.bottom,
-                )
-                toolbar.updatePadding(top = toolbarPaddingTop + safeInsets.top)
-                toolbar.updateLayoutParams {
-                    height = toolbarHeight + safeInsets.top
-                }
-            } else {
-                root.updatePadding(
-                    left = rootPaddingLeft + safeInsets.left,
-                    top = rootPaddingTop + safeInsets.top,
-                    right = rootPaddingRight + safeInsets.right,
-                    bottom = rootPaddingBottom + safeInsets.bottom,
-                )
-            }
-
+            // The CoordinatorLayout itself is never padded vertically: BottomSheetBehavior
+            // positions the sheet against the raw parent height. The content column takes the
+            // top inset (and the bottom one in landscape); the sheet pads itself.
+            val hasSheet = bottomSheetBehavior != null
+            view.updatePadding(left = safe.left, right = safe.right)
+            findViewById<View>(R.id.contentColumn).updatePadding(
+                top = safe.top,
+                bottom = if (hasSheet) 0 else safe.bottom,
+            )
+            systemTopInset = safe.top
+            applySheetInsets(safe.bottom)
             val isNightMode = resources.configuration.uiMode and
                 Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-            WindowCompat.getInsetsController(window, root).apply {
+            WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !isNightMode
                 isAppearanceLightNavigationBars = !isNightMode
             }
@@ -138,46 +149,103 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.requestApplyInsets(root)
     }
 
-    private fun bindViews() {
-        cinemaMap = findViewById(R.id.cinemaMap)
-        filterButton = findViewById(R.id.filterButton)
-        selectionSummary = findViewById(R.id.selectionSummary)
-        selectionDetail = findViewById(R.id.selectionDetail)
-        selectionList = findViewById(R.id.selectionList)
-        selectionTotalValue = findViewById(R.id.selectionTotalValue)
-        suggestPairButton = findViewById(R.id.suggestPairButton)
-        continueButton = findViewById(R.id.continueButton)
-        resetButton = findViewById(R.id.resetButton)
-        clearFilterChip = findViewById(R.id.clearFilterChip)
-        emptyFilterCard = findViewById(R.id.emptyFilterCard)
-        clearFilterButton = findViewById(R.id.clearFilterButton)
-        legendContainer = findViewById(R.id.legendContainer) ?: findViewById(R.id.legendStripScroll)
-        legendCard = findViewById(R.id.legendCard) ?: findViewById(R.id.legendStrip)
-        legendToggleButton = findViewById(R.id.legendToggleButton)
-        usesLandscapeLayout = findViewById<View>(R.id.selectionPanelContainer) != null
-        if (!usesLandscapeLayout) {
-            val bottomSheet = findViewById<LinearLayout>(R.id.bottomSheet)
-            bottomSheetBehavior = BottomSheetBehavior.from(bottomSheet)
-                .also { behavior ->
-                    behavior.state = BottomSheetBehavior.STATE_COLLAPSED
-                    behavior.isHideable = false
-                }
+    /**
+     * Portrait sheet: peek 120dp, expands to at most 60% of the screen so the map is never
+     * fully covered. The footer with "Tiếp tục" is translated so it always sits at the visible
+     * bottom edge of the sheet.
+     */
+    private fun configureBottomSheet(sheet: View) {
+        val behavior = BottomSheetBehavior.from(sheet)
+        bottomSheetBehavior = behavior
+        behavior.isHideable = false
+        behavior.isFitToContents = true
+        val footer = findViewById<View>(R.id.selectionFooter)
+        val root = findViewById<View>(R.id.root)
+        root.doOnLayout {
+            val available = root.height - systemTopInset - sheetBottomInset
+            sheet.updateLayoutParams<ViewGroup.LayoutParams> {
+                height = (available * MAX_SHEET_FRACTION).toInt() + sheetBottomInset
+            }
+            val expanded = restoredSheetState == BottomSheetBehavior.STATE_EXPANDED
+            behavior.state = if (expanded) {
+                BottomSheetBehavior.STATE_EXPANDED
+            } else {
+                BottomSheetBehavior.STATE_COLLAPSED
+            }
+            sheetSlideOffset = if (expanded) 1f else 0f
+            updateLegendStrip(animate = false)
+            // Keep the default overview clear of the collapsed sheet and of the zoom pill /
+            // legend band that floats just above it.
+            val peek = resources.getDimensionPixelSize(R.dimen.sheet_peek_height)
+            val overlay = findViewById<View>(R.id.mapOverlay)
+            cinemaMap.setViewportInsets(0, peek + sheetBottomInset + overlay.height)
+            sheet.post { pinFooter(sheet, footer) }
         }
-        setLegendExpanded(legendExpanded)
-        if (usesLandscapeLayout) {
-            setLandscapeSelectionPanelExpanded(selectionPanelExpanded, animate = false)
+        behavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
+            override fun onStateChanged(bottomSheet: View, newState: Int) {
+                pinFooter(bottomSheet, footer)
+            }
+
+            override fun onSlide(bottomSheet: View, slideOffset: Float) {
+                pinFooter(bottomSheet, footer)
+                sheetSlideOffset = slideOffset
+                updateLegendStrip(animate = false)
+            }
+        })
+        // The behavior moves the sheet with offsetTopAndBottom (no layout pass), so re-pin the
+        // footer before every frame; this is a cheap translation update, not an allocation.
+        sheet.viewTreeObserver.addOnPreDrawListener {
+            pinFooter(sheet, footer)
+            true
         }
     }
 
-    private fun configureActions() {
-        findViewById<MaterialToolbar>(R.id.toolbar)?.setNavigationOnClickListener {
-            onBackPressedDispatcher.onBackPressed()
-        }
-        findViewById<MaterialButton>(R.id.backButton)?.setOnClickListener {
-            onBackPressedDispatcher.onBackPressed()
-        }
+    /**
+     * BottomSheetBehavior lays the sheet out against the full parent height (ignoring padding),
+     * so the navigation bar inset is added to the sheet itself: as padding and to the peek.
+     */
+    private fun applySheetInsets(bottomInset: Int) {
+        val sheet = findViewById<View>(R.id.bottomSheet) ?: return
+        val behavior = bottomSheetBehavior ?: return
+        sheetBottomInset = bottomInset
+        sheet.updatePadding(bottom = bottomInset)
+        behavior.peekHeight = resources.getDimensionPixelSize(R.dimen.sheet_peek_height) + bottomInset
+    }
 
-        cinemaMap.onSeatTapped = { seat -> handleSeatTap(seat) }
+    /**
+     * The compact status legend floats over the bottom of the map. It is shown on the overview,
+     * where that area is empty, and fades out while the map is zoomed/panned or the sheet rises,
+     * so it never sits on top of seats. The full legend stays one tap away (info button).
+     */
+    private fun updateLegendStrip(animate: Boolean) {
+        val strip = legendStrip ?: return
+        val target = if (mapTransformed) 0f else (1f - sheetSlideOffset * 2f).coerceIn(0f, 1f)
+        strip.animate().cancel()
+        if (animate && ValueAnimator.areAnimatorsEnabled()) {
+            strip.animate().alpha(target).setDuration(LEGEND_FADE_MS).start()
+        } else {
+            strip.alpha = target
+        }
+        strip.importantForAccessibility = if (target > 0f) {
+            View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        } else {
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+    }
+
+    private fun pinFooter(sheet: View, footer: View) {
+        val parent = sheet.parent as? View ?: return
+        val visibleHeight = parent.height - sheet.top
+        footer.translationY = (visibleHeight - sheet.height).coerceAtMost(0).toFloat()
+    }
+
+    private fun configureActions() {
+        findViewById<View>(R.id.backButton).setOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+        findViewById<View>(R.id.legendButton).setOnClickListener(::showLegendPopover)
+
+        cinemaMap.onSeatTapped = ::handleSeatTap
         cinemaMap.onOverviewSeatFocused = { seat ->
             Toast.makeText(
                 this,
@@ -185,49 +253,40 @@ class MainActivity : AppCompatActivity() {
                 Toast.LENGTH_SHORT,
             ).show()
         }
-        cinemaMap.onTransformInteractionStarted = {
-            if (legendToggleButton != null && legendExpanded) {
-                setLegendExpanded(expanded = false)
-            }
-        }
         cinemaMap.onTransformStateChanged = { transformed ->
-            resetButton.isVisible = transformed
+            resetButton.isEnabled = transformed
+            mapTransformed = transformed
+            updateLegendStrip(animate = true)
         }
 
-        legendToggleButton?.setOnClickListener {
-            setLegendExpanded(expanded = !legendExpanded)
-        }
+        findViewById<View>(R.id.zoomInButton).setOnClickListener { cinemaMap.zoomIn() }
+        findViewById<View>(R.id.zoomOutButton).setOnClickListener { cinemaMap.zoomOut() }
+        resetButton.setOnClickListener { cinemaMap.resetView() }
 
-        resetButton.setOnClickListener {
-            cinemaMap.resetView()
+        seatTypeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (renderingFilter) return@addOnButtonCheckedListener
+            val type = when (checkedId) {
+                R.id.filterStandardButton -> SeatType.STANDARD
+                R.id.filterVipButton -> SeatType.VIP
+                R.id.filterCoupleButton -> SeatType.COUPLE
+                else -> return@addOnButtonCheckedListener
+            }
+            viewModel.setTypeFilter(type, isChecked)
         }
-
-        filterButton.setOnClickListener { anchor ->
-            showFilterMenu(anchor)
+        availableOnlySwitch.setOnCheckedChangeListener { _, isChecked ->
+            if (!renderingFilter) viewModel.setAvailableOnly(isChecked)
         }
-
-        configureQuickFilter(R.id.filterStandardChip, SeatFilter.STANDARD)
-        configureQuickFilter(R.id.filterVipChip, SeatFilter.VIP)
-        configureQuickFilter(R.id.filterCoupleChip, SeatFilter.COUPLE)
-        configureQuickFilter(R.id.filterAvailableChip, SeatFilter.AVAILABLE)
-        clearFilterChip.setOnClickListener { viewModel.setFilter(SeatFilter.ALL) }
-        clearFilterButton.setOnClickListener { viewModel.setFilter(SeatFilter.ALL) }
+        findViewById<View>(R.id.clearFilterAction).setOnClickListener { viewModel.clearFilter() }
+        findViewById<View>(R.id.clearFilterButton).setOnClickListener { viewModel.clearFilter() }
 
         suggestPairButton.setOnClickListener {
             val recommendation = viewModel.suggestPair()
             val message = if (recommendation.isEmpty()) {
                 getString(R.string.suggestion_unavailable)
             } else {
-                getString(
-                    R.string.suggestion_applied,
-                    recommendation.joinToString(" • ") { seat -> seat.id },
-                )
+                getString(R.string.suggestion_applied, recommendation.joinToString(", ") { it.id })
             }
             Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-        }
-
-        findViewById<MaterialButton>(R.id.selectionPanelButton)?.setOnClickListener {
-            toggleLandscapeSelectionPanel()
         }
 
         continueButton.setOnClickListener {
@@ -240,97 +299,108 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        selectionSummary.setOnClickListener {
+        findViewById<View>(R.id.selectionSummaryRow).setOnClickListener {
             bottomSheetBehavior?.let { behavior ->
                 behavior.state = if (behavior.state == BottomSheetBehavior.STATE_EXPANDED) {
                     BottomSheetBehavior.STATE_COLLAPSED
                 } else {
-                    BottomSheetBehavior.STATE_HALF_EXPANDED
+                    BottomSheetBehavior.STATE_EXPANDED
                 }
+            }
+        }
+        selectionPanelButton?.setOnClickListener {
+            setSelectionPanelExpanded(true, animate = true)
+        }
+        findViewById<View>(R.id.closeSelectionPanelButton)?.setOnClickListener {
+            setSelectionPanelExpanded(false, animate = true)
+        }
+    }
+
+    /** Landscape inspector: floating panel, or a compact "N ghế · total" pill when collapsed. */
+    private fun setSelectionPanelExpanded(expanded: Boolean, animate: Boolean) {
+        val panel = selectionPanelContainer ?: return
+        val pill = selectionPanelButton ?: return
+        selectionPanelExpanded = expanded
+        val edge = resources.getDimensionPixelSize(R.dimen.space_4)
+        val inspectorSpace = resources.getDimensionPixelSize(R.dimen.inspector_width) + edge * 2
+        findViewById<View>(R.id.zoomControls).updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginEnd = if (expanded) inspectorSpace else edge
+        }
+        cinemaMap.setViewportInsets(if (expanded) inspectorSpace else 0, 0)
+
+        panel.animate().cancel()
+        if (animate && ValueAnimator.areAnimatorsEnabled()) {
+            if (expanded) {
+                panel.alpha = 0f
+                panel.scaleX = POP_START_SCALE
+                panel.scaleY = POP_START_SCALE
+                panel.isVisible = true
+                panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(POP_DURATION_MS).start()
+            } else {
+                panel.animate().alpha(0f).setDuration(POP_DURATION_MS)
+                    .withEndAction {
+                        panel.isVisible = false
+                        panel.alpha = 1f
+                    }
+                    .start()
+            }
+        } else {
+            panel.isVisible = expanded
+            panel.alpha = 1f
+            panel.scaleX = 1f
+            panel.scaleY = 1f
+        }
+        pill.isVisible = !expanded
+        ViewCompat.setStateDescription(
+            pill,
+            getString(
+                if (expanded) R.string.selection_panel_expanded else R.string.selection_panel_collapsed,
+            ),
+        )
+    }
+
+    private fun showLegendPopover(anchor: View) {
+        legendPopup?.dismiss()
+        val content = LayoutInflater.from(this).inflate(
+            R.layout.view_legend_popover,
+            findViewById(R.id.root),
+            false,
+        )
+        val popup = PopupWindow(
+            content,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            true,
+        ).apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            elevation = resources.getDimension(R.dimen.elevation_level_1)
+            isOutsideTouchable = true
+            animationStyle = 0
+            setOnDismissListener { legendPopup = null }
+        }
+        legendPopup = popup
+        popup.showAsDropDown(anchor, 0, 0, Gravity.END)
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            content.alpha = 0f
+            content.scaleX = POP_START_SCALE
+            content.scaleY = POP_START_SCALE
+            content.post {
+                content.pivotX = content.width.toFloat()
+                content.pivotY = 0f
+                content.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(POP_DURATION_MS).start()
             }
         }
     }
 
-    private fun toggleLandscapeSelectionPanel() {
-        setLandscapeSelectionPanelExpanded(!selectionPanelExpanded, animate = true)
-    }
-
-    private fun setLandscapeSelectionPanelExpanded(expanded: Boolean, animate: Boolean) {
-        val container = findViewById<View>(R.id.selectionPanelContainer) ?: return
-        val panel = findViewById<View>(R.id.landscapeSelectionPanel)
-        val toggle = findViewById<MaterialButton>(R.id.selectionPanelButton)
-        selectionPanelExpanded = expanded
-        val hiddenDistance = (container.layoutParams.width - dp(48)).toFloat()
-        val targetTranslation = if (expanded) 0f else hiddenDistance
-        container.animate().cancel()
-        if (animate && ValueAnimator.areAnimatorsEnabled()) {
-            container.animate()
-                .translationX(targetTranslation)
-                .setDuration(if (expanded) PANEL_ENTER_DURATION_MS else PANEL_EXIT_DURATION_MS)
-                .setInterpolator(
-                    if (expanded) DecelerateInterpolator() else AccelerateInterpolator(),
-                )
-                .start()
-        } else {
-            container.translationX = targetTranslation
-        }
-        toggle.setIconResource(
-            if (expanded) R.drawable.ic_chevron_right_24 else R.drawable.ic_chevron_left_24,
-        )
-        toggle.contentDescription = getString(
-            if (expanded) R.string.close_selection_panel else R.string.open_selection_panel,
-        )
-        ViewCompat.setStateDescription(
-            toggle,
-            getString(
-                if (expanded) R.string.selection_panel_expanded
-                else R.string.selection_panel_collapsed,
-            ),
-        )
-        panel.importantForAccessibility = if (expanded) {
-            View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        } else {
-            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        }
-    }
-
-    private fun setLegendExpanded(expanded: Boolean) {
-        val toggle = legendToggleButton
-        if (toggle == null) {
-            legendExpanded = true
-            legendContainer.translationX = 0f
-            legendCard.visibility = View.VISIBLE
-            return
-        }
-        legendExpanded = expanded
-        legendCard.visibility = if (expanded) View.VISIBLE else View.GONE
-        toggle.rotation = if (expanded) 90f else 0f
-        toggle.contentDescription = getString(
-            if (expanded) R.string.hide_legend else R.string.show_legend,
-        )
-        ViewCompat.setStateDescription(
-            toggle,
-            getString(if (expanded) R.string.legend_expanded else R.string.legend_collapsed),
-        )
-        legendCard.importantForAccessibility = if (expanded) {
-            View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        } else {
-            View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-    }
-
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putBoolean(KEY_LEGEND_EXPANDED, legendExpanded)
-        outState.putBoolean(KEY_WAS_LANDSCAPE, usesLandscapeLayout)
         outState.putBoolean(KEY_SELECTION_PANEL_EXPANDED, selectionPanelExpanded)
+        bottomSheetBehavior?.let { outState.putInt(KEY_SHEET_STATE, it.state) }
         super.onSaveInstanceState(outState)
     }
 
-    private fun configureQuickFilter(viewId: Int, filter: SeatFilter) {
-        findViewById<Chip>(viewId)?.setOnClickListener { view ->
-            val chip = view as Chip
-            viewModel.setFilter(if (chip.isChecked) filter else SeatFilter.ALL)
-        }
+    override fun onDestroy() {
+        legendPopup?.dismiss()
+        super.onDestroy()
     }
 
     private fun observeState() {
@@ -342,207 +412,142 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleSeatTap(seat: Seat) {
-        when (seat.status) {
-            SeatStatus.AVAILABLE -> viewModel.toggleSeat(seat)
-            SeatStatus.BOOKED -> Toast.makeText(
-                this,
-                getString(R.string.seat_booked, seat.id),
-                Toast.LENGTH_SHORT,
-            ).show()
-            SeatStatus.LOCKED -> Toast.makeText(
-                this,
-                getString(R.string.seat_locked, seat.id),
-                Toast.LENGTH_SHORT,
-            ).show()
-        }
-    }
-
-    private fun showFilterMenu(anchor: View) {
-        PopupMenu(this, anchor).apply {
-            SeatFilter.entries.forEachIndexed { index, filter ->
-                menu.add(0, index, index, filter.label)
+        val message = when (seat.status) {
+            SeatStatus.AVAILABLE -> {
+                viewModel.toggleSeat(seat)
+                return
             }
-            setOnMenuItemClickListener { item ->
-                viewModel.setFilter(SeatFilter.entries[item.itemId])
-                true
-            }
-            show()
+            SeatStatus.BOOKED -> getString(R.string.seat_booked, seat.id)
+            SeatStatus.LOCKED -> getString(R.string.seat_locked, seat.id)
         }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private fun renderState(state: CinemaUiState) {
         cinemaMap.submitState(state.seats, state.selectedIds, state.filter)
-        filterButton.text = if (state.filter == SeatFilter.ALL) {
-            getString(R.string.filter_seat_type)
-        } else {
-            getString(R.string.filter_seat_type_active, state.filter.label)
-        }
-        updateQuickFilters(state.filter)
+        renderFilter(state.filter)
 
         val presentation = state.toSelectionPresentation()
-        val hasActiveFilter = state.filter != SeatFilter.ALL
-        val showEmptyFilterState = hasActiveFilter && !presentation.hasMatchingSeats
-        clearFilterChip.isVisible = hasActiveFilter
-        emptyFilterCard.isVisible = showEmptyFilterState
-        if (showEmptyFilterState && !showedEmptyFilterState) {
-            emptyFilterCard.announceForAccessibility(getString(R.string.no_filter_results))
+        val showEmptyState = state.filter.isActive && !presentation.hasMatchingSeats
+        emptyState.isVisible = showEmptyState
+        if (showEmptyState && !showedEmptyState) {
+            emptyState.announceForAccessibility(getString(R.string.no_filter_results))
         }
-        showedEmptyFilterState = showEmptyFilterState
-        val selectedSeats = presentation.seats
-        val total = presentation.total
-        val visibleCount = presentation.visibleCount
-        selectedSeatCount = presentation.selectedCount
+        showedEmptyState = showEmptyState
 
+        val selectedSeats = presentation.seats
+        selectedSeatCount = presentation.selectedCount
+        val totalText = if (presentation.total == 0) {
+            getString(R.string.selection_total_zero)
+        } else {
+            PriceFormat.vnd(presentation.total)
+        }
         selectionSummary.text = if (selectedSeats.isEmpty()) {
             getString(R.string.no_selection)
         } else {
-            getString(R.string.selection_summary, selectedSeats.size)
+            resources.getQuantityString(R.plurals.selection_count, selectedSeats.size, selectedSeats.size)
         }
-        selectionTotalValue.text = if (total == 0) {
-            getString(R.string.selection_total_zero)
-        } else {
-            currencyFormatter.format(total)
-        }
-        selectionDetail.text = when {
-            selectedSeats.isEmpty() -> getString(R.string.selection_hint)
-            state.filter == SeatFilter.ALL -> getString(R.string.selection_locate_hint)
-            else -> getString(
-                R.string.selection_filtered_count,
-                visibleCount,
-                selectedSeats.size,
-            )
-        }
+        selectionDetail.isVisible = selectedSeats.isNotEmpty()
+        selectionDetail.text =
+            selectedSeats.joinToString(getString(R.string.selection_ids_separator)) { it.id }
+        selectionTotalValue.text = totalText
+        selectionTotalValue.isVisible = selectedSeats.isNotEmpty()
         suggestPairButton.isVisible = presentation.showPairSuggestion
-        findViewById<MaterialButton>(R.id.selectionPanelButton)?.apply {
-            text = selectedSeats.size.toString()
-            contentDescription = getString(
-                if (selectionPanelExpanded) R.string.close_selection_panel
-                else R.string.open_selection_panel,
-            ) + ", " + getString(R.string.selection_summary, selectedSeats.size)
-        }
         continueButton.isEnabled = presentation.canContinue
+
+        selectionPanelButton?.apply {
+            text = resources.getQuantityString(
+                R.plurals.selection_pill,
+                selectedSeats.size,
+                selectedSeats.size,
+                totalText,
+            )
+            contentDescription = getString(R.string.open_selection_panel) + ", " + text
+        }
 
         renderSelectionRows(selectedSeats, state.filter)
     }
 
-    private fun updateQuickFilters(filter: SeatFilter) {
-        findViewById<Chip>(R.id.filterStandardChip)?.isChecked = filter == SeatFilter.STANDARD
-        findViewById<Chip>(R.id.filterVipChip)?.isChecked = filter == SeatFilter.VIP
-        findViewById<Chip>(R.id.filterCoupleChip)?.isChecked = filter == SeatFilter.COUPLE
-        findViewById<Chip>(R.id.filterAvailableChip)?.isChecked = filter == SeatFilter.AVAILABLE
+    /** Mirrors the filter state into the controls without echoing changes back to the ViewModel. */
+    private fun renderFilter(filter: SeatFilter) {
+        renderingFilter = true
+        setChecked(R.id.filterStandardButton, SeatType.STANDARD in filter.types)
+        setChecked(R.id.filterVipButton, SeatType.VIP in filter.types)
+        setChecked(R.id.filterCoupleButton, SeatType.COUPLE in filter.types)
+        availableOnlySwitch.isChecked = filter.availableOnly
+        renderingFilter = false
+        syncSegmentStrokes()
+
+        activeFilterRow.isVisible = filter.isActive
+        if (filter.isActive) {
+            val parts = buildList {
+                if (SeatType.STANDARD in filter.types) add(getString(R.string.filter_standard))
+                if (SeatType.VIP in filter.types) add(getString(R.string.filter_vip))
+                if (SeatType.COUPLE in filter.types) add(getString(R.string.filter_couple))
+                if (filter.availableOnly) add(getString(R.string.filter_available))
+            }
+            activeFilterText.text = getString(
+                R.string.active_filter_line,
+                parts.joinToString(getString(R.string.active_filter_separator)),
+            )
+        }
+    }
+
+    /** Only the selected segment gets the 1px border; unselected cells are flat on the track. */
+    private fun syncSegmentStrokes() {
+        val hairline = resources.getDimensionPixelSize(R.dimen.stroke_hairline)
+        for (index in 0 until seatTypeGroup.childCount) {
+            val button = seatTypeGroup.getChildAt(index) as MaterialButton
+            button.strokeWidth = if (button.isChecked) hairline else 0
+        }
+    }
+
+    private fun setChecked(buttonId: Int, checked: Boolean) {
+        val button = findViewById<MaterialButton>(buttonId)
+        if (button.isChecked != checked) {
+            if (checked) seatTypeGroup.check(buttonId) else seatTypeGroup.uncheck(buttonId)
+        }
     }
 
     private fun renderSelectionRows(selectedSeats: List<Seat>, filter: SeatFilter) {
         selectionList.removeAllViews()
-        if (selectedSeats.isEmpty()) {
-            return
-        }
-
+        val inflater = LayoutInflater.from(this)
         selectedSeats.forEach { seat ->
-            selectionList.addView(createSelectionRow(seat, seat.matches(filter)))
-        }
-    }
-
-    private fun createSelectionRow(seat: Seat, matchesFilter: Boolean): View {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(68)
-            alpha = if (matchesFilter) 1f else 0.55f
-            setPadding(0, dp(6), dp(4), dp(6))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(14).toFloat()
-                setColor(getColor(R.color.surface))
-                setStroke(dp(1), getColor(R.color.surface_variant))
-            }
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = dp(8) }
-            contentDescription = getString(
-                R.string.seat_description,
+            val row = inflater.inflate(R.layout.item_selected_seat, selectionList, false)
+            row.alpha = if (seat.matches(filter)) 1f else FILTERED_ROW_ALPHA
+            row.findViewById<SeatSwatchView>(R.id.seatSwatch)
+                .bind(seat.type, SeatRenderState.SELECTED)
+            row.findViewById<TextView>(R.id.seatId).text = seat.id
+            row.findViewById<TextView>(R.id.seatMeta).text = getString(
+                R.string.selection_row_meta,
+                seat.type.label,
+                PriceFormat.vnd(seat.type.price),
+            )
+            row.contentDescription = getString(
+                R.string.locate_seat_description,
                 seat.id,
                 seat.type.label,
                 seat.zone,
             )
-            setOnClickListener {
-                cinemaMap.focusOnSeat(seat.id)
+            row.setOnClickListener {
                 bottomSheetBehavior?.state = BottomSheetBehavior.STATE_COLLAPSED
-                setLandscapeSelectionPanelExpanded(false, animate = true)
+                cinemaMap.focusOnSeat(seat.id)
             }
+            row.findViewById<MaterialButton>(R.id.removeSeatButton).apply {
+                contentDescription = getString(R.string.remove_seat_description, seat.id)
+                setOnClickListener { viewModel.removeSeat(seat.id) }
+            }
+            selectionList.addView(row)
         }
-
-        row.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(5), dp(44)).apply {
-                marginStart = dp(8)
-                marginEnd = dp(12)
-            }
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(3).toFloat()
-                setColor(
-                    getColor(
-                        when (seat.type) {
-                            SeatType.STANDARD -> R.color.seat_standard
-                            SeatType.VIP -> R.color.seat_vip
-                            SeatType.COUPLE -> R.color.seat_couple
-                        },
-                    ),
-                )
-                setStroke(dp(1), getColor(R.color.seat_border))
-            }
-        })
-
-        row.addView(TextView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            text = getString(
-                R.string.selection_row,
-                seat.id,
-                seat.type.label,
-                seat.zone,
-                currencyFormatter.format(seat.type.price),
-            )
-            setTextColor(getColor(R.color.on_surface))
-            textSize = 14f
-            typeface = android.graphics.Typeface.create(
-                "sans-serif-medium",
-                android.graphics.Typeface.NORMAL,
-            )
-        })
-
-        row.addView(MaterialButton(
-            this,
-            null,
-            com.google.android.material.R.attr.materialButtonOutlinedStyle,
-        ).apply {
-            minWidth = 0
-            minimumWidth = dp(48)
-            minHeight = dp(48)
-            insetTop = 0
-            insetBottom = 0
-            icon = getDrawable(R.drawable.ic_close_24)
-            iconTint = ColorStateList.valueOf(getColor(R.color.on_surface_muted))
-            iconPadding = 0
-            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            backgroundTintList = ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
-            strokeWidth = 0
-            contentDescription = getString(R.string.remove_seat_description, seat.id)
-            setOnClickListener { viewModel.removeSeat(seat.id) }
-        })
-
-        return row
     }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private companion object {
-        const val KEY_LEGEND_EXPANDED = "legend_expanded"
-        const val KEY_WAS_LANDSCAPE = "was_landscape"
         const val KEY_SELECTION_PANEL_EXPANDED = "selection_panel_expanded"
-        const val PANEL_ENTER_DURATION_MS = 240L
-        const val PANEL_EXIT_DURATION_MS = 180L
+        const val KEY_SHEET_STATE = "sheet_state"
+        const val MAX_SHEET_FRACTION = 0.6f
+        const val FILTERED_ROW_ALPHA = 0.55f
+        const val POP_START_SCALE = 0.96f
+        const val POP_DURATION_MS = 160L
+        const val LEGEND_FADE_MS = 180L
     }
-
 }
-

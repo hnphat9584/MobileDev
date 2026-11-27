@@ -5,36 +5,51 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
-import android.graphics.DashPathEffect
-import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Shader
+import android.graphics.Typeface
+import android.os.Bundle
 import android.util.AttributeSet
 import android.view.GestureDetector
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.animation.LinearInterpolator
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.withSave
-import androidx.core.graphics.ColorUtils
-import android.view.accessibility.AccessibilityEvent
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.customview.widget.ExploreByTouchHelper
+import androidx.dynamicanimation.animation.FloatValueHolder
+import androidx.dynamicanimation.animation.SpringAnimation
+import androidx.dynamicanimation.animation.SpringForce
 import com.example.cinemamap.R
-import android.view.animation.DecelerateInterpolator
 import com.example.cinemamap.model.CinemaLayoutGenerator
 import com.example.cinemamap.model.CoordinateMath
 import com.example.cinemamap.model.Point2
+import com.example.cinemamap.model.PriceFormat
 import com.example.cinemamap.model.Seat
 import com.example.cinemamap.model.SeatFilter
 import com.example.cinemamap.model.SeatHitTester
 import com.example.cinemamap.model.SeatStatus
-import com.example.cinemamap.model.SeatType
 import com.example.cinemamap.model.matches
 import com.google.android.material.color.MaterialColors
 import kotlin.math.abs
 import kotlin.math.min
 
+/**
+ * The whole seat map, drawn on a single Canvas (no View per seat).
+ *
+ * Transform: screen = world * scale + offset. Pinch zoom keeps the world point under the focal
+ * point fixed ([CoordinateMath.offsetAfterZoom]); pan is clamped to the room bounds inside the
+ * visible viewport (the view minus [setViewportInsets]); taps are converted back to world space
+ * and resolved by [SeatHitTester].
+ */
 class CinemaMapView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -50,6 +65,7 @@ class CinemaMapView @JvmOverloads constructor(
     private var selectedIds: Set<String> = emptySet()
     private var filter: SeatFilter = SeatFilter.ALL
 
+    // --- Transform -------------------------------------------------------------------------
     private var scale = 1f
     private var offsetX = 0f
     private var offsetY = 0f
@@ -59,128 +75,147 @@ class CinemaMapView @JvmOverloads constructor(
     private var minScale = 0.5f
     private var maxScale = 4f
     private var transformInitialized = false
-    private var transformAnimator: ValueAnimator? = null
     private var lastReportedTransformState: Boolean? = null
-    private var rowMarkers: List<Pair<String, Float>> = emptyList()
+    private var insetRight = 0f
+    private var insetBottom = 0f
+    private val worldMatrix = Matrix()
 
     private val density = resources.displayMetrics.density
     private val fontScale = resources.configuration.fontScale
-    private val reservedBottom = if (
+    private val isLandscape =
         resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    ) {
-        0f
-    } else {
-        112f * density
-    }
-    private val worldMatrix = Matrix()
-    private val floorRect = RectF(FLOOR_LEFT, FLOOR_TOP, FLOOR_RIGHT, FLOOR_BOTTOM)
-    private val vipZoneRect = RectF(ZONE_LEFT, VIP_ZONE_TOP, ZONE_RIGHT, VIP_ZONE_BOTTOM)
+
+    // --- Static world geometry (allocated once) ----------------------------------------------
+    private val roomBounds = RectF(
+        0f,
+        0f,
+        CinemaLayoutGenerator.WORLD_WIDTH,
+        CinemaLayoutGenerator.WORLD_HEIGHT,
+    )
+    private val vipZoneRect = RectF(
+        ZONE_LEFT,
+        CinemaLayoutGenerator.VIP_ZONE_TOP,
+        ZONE_RIGHT,
+        CinemaLayoutGenerator.VIP_ZONE_BOTTOM,
+    )
     private val coupleZoneRect = RectF(
         ZONE_LEFT,
-        COUPLE_ZONE_TOP,
+        CinemaLayoutGenerator.COUPLE_ZONE_TOP,
         ZONE_RIGHT,
-        COUPLE_ZONE_BOTTOM,
+        CinemaLayoutGenerator.COUPLE_ZONE_BOTTOM,
     )
     private val screenPath = Path().apply {
         moveTo(SCREEN_LEFT, SCREEN_BASELINE)
         quadTo(SCREEN_CENTER, SCREEN_BASELINE - SCREEN_CURVE, SCREEN_RIGHT, SCREEN_BASELINE)
     }
-    private val lightPath = Path().apply {
-        moveTo(SCREEN_LEFT, SCREEN_BASELINE + 4f)
-        lineTo(SCREEN_RIGHT, SCREEN_BASELINE + 4f)
-        lineTo(LIGHT_BOTTOM_RIGHT, LIGHT_BOTTOM)
-        lineTo(LIGHT_BOTTOM_LEFT, LIGHT_BOTTOM)
-        close()
-    }
-    private val aislePath = Path().apply {
-        moveTo(FIRST_AISLE_CENTER, CinemaLayoutGenerator.REGULAR_TOP)
-        lineTo(FIRST_AISLE_CENTER, REGULAR_SEATS_BOTTOM)
-        moveTo(SECOND_AISLE_CENTER, CinemaLayoutGenerator.REGULAR_TOP)
-        lineTo(SECOND_AISLE_CENTER, REGULAR_SEATS_BOTTOM)
-        moveTo(COUPLE_AISLE_CENTER, CinemaLayoutGenerator.COUPLE_TOP)
-        lineTo(COUPLE_AISLE_CENTER, COUPLE_SEATS_BOTTOM)
-        moveTo(ZONE_LEFT, HORIZONTAL_AISLE_CENTER)
-        lineTo(ZONE_RIGHT, HORIZONTAL_AISLE_CENTER)
-    }
+    private var rowLabels: Array<String> = emptyArray()
+    private var rowCenters: FloatArray = FloatArray(0)
     private val minimapRect = RectF()
     private val minimapViewport = RectF()
-    private val isPortrait = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+    private val a11yRect = Rect()
 
-    private val colorSurface = MaterialColors.getColor(
-        context,
-        com.google.android.material.R.attr.colorSurface,
-        0,
-    )
-    private val colorSurfaceContainerLow = MaterialColors.getColor(
-        context,
-        com.google.android.material.R.attr.colorSurfaceContainerLow,
-        colorSurface,
-    )
-    private val colorPrimary = MaterialColors.getColor(
-        context,
-        androidx.appcompat.R.attr.colorPrimary,
-        0,
-    )
-    private val colorTertiary = MaterialColors.getColor(
-        context,
-        com.google.android.material.R.attr.colorTertiary,
-        colorPrimary,
-    )
-    private val colorOutlineVariant = MaterialColors.getColor(
-        context,
-        com.google.android.material.R.attr.colorOutlineVariant,
-        colorPrimary,
-    )
-    private val colorOnSurfaceVariant = MaterialColors.getColor(
-        context,
-        com.google.android.material.R.attr.colorOnSurfaceVariant,
-        colorPrimary,
-    )
-    private val colorVip = context.getColor(R.color.seat_vip)
+    private val screenLabel = context.getString(R.string.map_screen_label)
+    private val vipLabel = context.getString(R.string.map_zone_vip)
+    private val coupleLabel = context.getString(R.string.map_zone_couple)
+
+    // --- Colours and paints (allocated once) ---------------------------------------------------
+    private val colorBg = ContextCompat.getColor(context, R.color.bg)
+    private val colorSunken = ContextCompat.getColor(context, R.color.surface_sunken)
+    private val colorBorderSubtle = ContextCompat.getColor(context, R.color.border_subtle)
+    private val colorTextSecondary = ContextCompat.getColor(context, R.color.text_secondary)
+    private val colorAccent =
+        MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0)
     private val seatRenderer = SeatRenderer(context)
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-        shader = LinearGradient(
-            0f,
-            SCREEN_BASELINE,
-            0f,
-            LIGHT_BOTTOM,
-            ColorUtils.setAlphaComponent(colorPrimary, LIGHT_START_ALPHA),
-            ColorUtils.setAlphaComponent(colorPrimary, 0),
-            Shader.TileMode.CLAMP,
-        )
-    }
-    private val aislePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val screenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = colorOutlineVariant
-        strokeWidth = 1f
-        pathEffect = DashPathEffect(floatArrayOf(4f, 4f), 0f)
+        color = colorAccent
+        strokeWidth = 4f
+        strokeCap = Paint.Cap.ROUND
     }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = colorOnSurfaceVariant
-        textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.create(
-            "sans-serif-condensed",
-            android.graphics.Typeface.BOLD,
-        )
+    private val labelTypeface: Typeface = try {
+        ResourcesCompat.getFont(context, R.font.geist_regular) ?: Typeface.DEFAULT
+    } catch (_: Exception) {
+        Typeface.DEFAULT
     }
     private val mapLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = colorOnSurfaceVariant
+        color = colorTextSecondary
         textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.create(
-            "sans-serif-medium",
-            android.graphics.Typeface.NORMAL,
-        )
+        textSize = CANVAS_LABEL_SIZE * fontScale
+        typeface = labelTypeface
+    }
+    private val seatLabelPaint = Paint(mapLabelPaint).apply { textSize = SEAT_LABEL_SIZE }
+
+    // --- Motion --------------------------------------------------------------------------------
+    private var cameraStartScale = 1f
+    private var cameraStartX = 0f
+    private var cameraStartY = 0f
+    private var cameraTargetScale = 1f
+    private var cameraTargetX = 0f
+    private var cameraTargetY = 0f
+    private var pendingHighlightSeat: Seat? = null
+    private val cameraHolder = FloatValueHolder(0f)
+    private val cameraSpring = SpringAnimation(cameraHolder).apply {
+        spring = SpringForce(1f)
+            .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY)
+            .setStiffness(CAMERA_STIFFNESS)
+        setMinimumVisibleChange(CAMERA_MIN_VISIBLE_CHANGE)
+        addUpdateListener { _, value, _ -> applyCameraProgress(value) }
+        addEndListener { _, canceled, _, _ ->
+            if (!canceled) {
+                applyCameraProgress(1f)
+                pendingHighlightSeat?.let(::startHighlight)
+            }
+            pendingHighlightSeat = null
+            accessibilityHelper.invalidateRoot()
+        }
     }
 
+    private var previousFilter: SeatFilter = SeatFilter.ALL
+    private var filterProgress = 1f
+    private val filterAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = FILTER_FADE_MS
+        interpolator = LinearInterpolator()
+        addUpdateListener {
+            filterProgress = it.animatedValue as Float
+            invalidate()
+        }
+    }
+
+    private var previousSelectedIds: Set<String> = emptySet()
+    private var changedSelectionIds: Set<String> = emptySet()
+    private var selectionProgress = 1f
+    private val selectionAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = SELECTION_FADE_MS
+        interpolator = LinearInterpolator()
+        addUpdateListener {
+            selectionProgress = it.animatedValue as Float
+            invalidate()
+        }
+    }
+
+    private var highlightSeat: Seat? = null
+    private var highlightAlpha = 0f
+    private val highlightAnimator = ValueAnimator.ofFloat(1f, 0f).apply {
+        duration = HIGHLIGHT_FADE_MS
+        addUpdateListener {
+            highlightAlpha = it.animatedValue as Float
+            if (highlightAlpha <= 0f) highlightSeat = null
+            invalidate()
+        }
+    }
+
+    private var pressedSeatId: String? = null
+
+    // --- Gestures ------------------------------------------------------------------------------
     private val scaleDetector = ScaleGestureDetector(
         context,
         object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
-                transformAnimator?.cancel()
+                cancelCamera()
+                clearPressed()
                 onTransformInteractionStarted?.invoke()
                 return true
             }
@@ -199,11 +234,12 @@ class CinemaMapView @JvmOverloads constructor(
                 scale = newScale
                 offsetX = newOffset.x
                 offsetY = newOffset.y
-                clampOffsets()
-                updateWorldMatrix()
-                notifyTransformState()
-                invalidate()
+                onTransformChanged()
                 return true
+            }
+
+            override fun onScaleEnd(detector: ScaleGestureDetector) {
+                accessibilityHelper.invalidateRoot()
             }
         },
     )
@@ -212,7 +248,9 @@ class CinemaMapView @JvmOverloads constructor(
         context,
         object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean {
-                transformAnimator?.cancel()
+                cancelCamera()
+                pressedSeatId = findSeatAt(e.x, e.y)?.id
+                if (pressedSeatId != null) invalidate()
                 return true
             }
 
@@ -223,13 +261,11 @@ class CinemaMapView @JvmOverloads constructor(
                 distanceY: Float,
             ): Boolean {
                 if (e2.pointerCount != 1 || scaleDetector.isInProgress) return false
+                clearPressed()
                 onTransformInteractionStarted?.invoke()
                 offsetX -= distanceX
                 offsetY -= distanceY
-                clampOffsets()
-                updateWorldMatrix()
-                notifyTransformState()
-                invalidate()
+                onTransformChanged()
                 return true
             }
 
@@ -237,60 +273,97 @@ class CinemaMapView @JvmOverloads constructor(
             // quick taps on neighbouring seats are both delivered instead of being merged.
             override fun onSingleTapUp(e: MotionEvent): Boolean {
                 performClick()
-                if (isPortrait && minimapRect.contains(e.x, e.y)) {
+                if (isMinimapVisible && minimapRect.contains(e.x, e.y)) {
                     resetView()
                     return true
                 }
-                findSeatAt(e.x, e.y)?.let { seat ->
-                    if (shouldZoomBeforeSelection) {
-                        focusOnSeat(seat.id)
-                        onOverviewSeatFocused?.invoke(seat)
-                    } else {
-                        onSeatTapped?.invoke(seat)
-                    }
-                    contentDescription = context.getString(
-                        R.string.seat_description,
-                        seat.id,
-                        seat.type.label,
-                        seat.status.label,
-                    )
-                    sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED)
-                }
+                findSeatAt(e.x, e.y)?.let(::activateSeat)
                 return true
             }
         },
     ).apply { setOnDoubleTapListener(null) }
 
-    fun submitState(
-        seats: List<Seat>,
-        selectedIds: Set<String>,
-        filter: SeatFilter,
-    ) {
+    private val accessibilityHelper = SeatAccessibilityHelper()
+
+    init {
+        ViewCompat.setAccessibilityDelegate(this, accessibilityHelper)
+    }
+
+    // --- Public API ----------------------------------------------------------------------------
+
+    fun submitState(seats: List<Seat>, selectedIds: Set<String>, filter: SeatFilter) {
+        val firstState = this.seats.isEmpty()
         if (this.seats !== seats) {
-            rowMarkers = seats
-                .groupBy(Seat::row)
-                .map { (row, rowSeats) -> row to rowSeats.first().bounds.centerY }
+            val rows = seats.groupBy(Seat::row)
+            rowLabels = rows.keys.toTypedArray()
+            rowCenters = FloatArray(rowLabels.size) { rows.getValue(rowLabels[it]).first().bounds.centerY }
         }
         this.seats = seats
+        if (!firstState && animationsEnabled && filter != this.filter) {
+            previousFilter = this.filter
+            filterProgress = 0f
+            filterAnimator.cancel()
+            filterAnimator.start()
+        }
+        if (!firstState && animationsEnabled && selectedIds != this.selectedIds) {
+            previousSelectedIds = this.selectedIds
+            changedSelectionIds = (selectedIds - this.selectedIds) + (this.selectedIds - selectedIds)
+            selectionProgress = 0f
+            selectionAnimator.cancel()
+            selectionAnimator.start()
+        }
         this.selectedIds = selectedIds
         this.filter = filter
+        accessibilityHelper.invalidateRoot()
         invalidate()
     }
 
+    /** Area covered by floating UI (sheet, inspector) that the default view and pan should avoid. */
+    fun setViewportInsets(right: Int, bottom: Int) {
+        if (insetRight == right.toFloat() && insetBottom == bottom.toFloat()) return
+        val wasAtDefault = !transformInitialized || isAtDefaultTransform
+        insetRight = right.toFloat()
+        insetBottom = bottom.toFloat()
+        if (width > 0 && height > 0) {
+            calculateDefaultTransform(width, height)
+            if (wasAtDefault) {
+                scale = defaultScale
+                offsetX = defaultOffsetX
+                offsetY = defaultOffsetY
+            }
+            onTransformChanged(force = true)
+        }
+    }
+
+    /** Reset View: animates back to the overview. Never touches filter or selection state. */
     fun resetView() {
-        animateTransformTo(defaultScale, defaultOffsetX, defaultOffsetY)
+        animateCameraTo(defaultScale, defaultOffsetX, defaultOffsetY)
+    }
+
+    fun zoomIn() = zoomBy(BUTTON_ZOOM_FACTOR)
+
+    fun zoomOut() = zoomBy(1f / BUTTON_ZOOM_FACTOR)
+
+    fun focusOnSeat(seatId: String) {
+        val seat = seats.firstOrNull { it.id == seatId } ?: return
+        onTransformInteractionStarted?.invoke()
+        val selectableScale =
+            MIN_FOCUSED_SEAT_DP * density / CinemaLayoutGenerator.REGULAR_SEAT_WIDTH
+        val targetScale = maxOf(defaultScale * 2.1f, selectableScale, scale)
+            .coerceIn(minScale, maxScale)
+        val targetOffsetX = visibleWidth / 2f - seat.bounds.centerX * targetScale
+        val targetOffsetY = visibleHeight / 2f - seat.bounds.centerY * targetScale
+        animateCameraTo(targetScale, targetOffsetX, targetOffsetY, highlight = seat)
     }
 
     internal val currentSeatWidthDp: Float
         get() = CinemaLayoutGenerator.REGULAR_SEAT_WIDTH * scale / density
 
     internal val shouldZoomBeforeSelection: Boolean
-        get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-            currentSeatWidthDp < MIN_SELECTABLE_SEAT_DP
+        get() = isLandscape && currentSeatWidthDp < MIN_SELECTABLE_SEAT_DP
 
     internal val canPanVertically: Boolean
-        get() = CinemaLayoutGenerator.WORLD_HEIGHT * scale >
-            (height - reservedBottom).coerceAtLeast(1f)
+        get() = roomBounds.height() * scale > visibleHeight
 
     internal val isAtDefaultTransform: Boolean
         get() = transformInitialized &&
@@ -311,18 +384,7 @@ class CinemaMapView @JvmOverloads constructor(
         )
     }
 
-    fun focusOnSeat(seatId: String) {
-        val seat = seats.firstOrNull { it.id == seatId } ?: return
-        onTransformInteractionStarted?.invoke()
-        val selectableScale = MIN_FOCUSED_SEAT_DP * density /
-            CinemaLayoutGenerator.REGULAR_SEAT_WIDTH
-        val targetScale = maxOf(defaultScale * 2.1f, selectableScale)
-            .coerceIn(minScale, maxScale)
-        val usableHeight = (height - reservedBottom).coerceAtLeast(1f)
-        val targetOffsetX = width / 2f - seat.bounds.centerX * targetScale
-        val targetOffsetY = usableHeight / 2f - seat.bounds.centerY * targetScale
-        animateTransformTo(targetScale, targetOffsetX, targetOffsetY)
-    }
+    // --- Layout and drawing --------------------------------------------------------------------
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
@@ -331,134 +393,140 @@ class CinemaMapView @JvmOverloads constructor(
         offsetX = defaultOffsetX
         offsetY = defaultOffsetY
         transformInitialized = true
-        updateWorldMatrix()
         updateMinimapBounds()
-        notifyTransformState(force = true)
+        onTransformChanged(force = true)
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        canvas.drawColor(colorSurface)
+        canvas.drawColor(colorBg)
         if (!transformInitialized) return
 
         canvas.withSave {
             concat(worldMatrix)
             drawRoom(this)
-            seats.forEach { seat -> drawSeat(this, seat) }
+            for (index in seats.indices) drawSeat(this, seats[index])
+            highlightSeat?.let { seat ->
+                save()
+                translate(seat.bounds.left, seat.bounds.top)
+                seatRenderer.drawHighlightRing(this, seat.type, (highlightAlpha * 255).toInt())
+                restore()
+            }
         }
-        if (isPortrait || !isAtDefaultTransform) drawMinimap(canvas)
+        if (isMinimapVisible) drawMinimap(canvas)
     }
 
     private fun drawRoom(canvas: Canvas) {
-        fillPaint.color = colorSurfaceContainerLow
-        canvas.drawRoundRect(floorRect, 24f, 24f, fillPaint)
+        fillPaint.color = colorSunken
+        canvas.drawRoundRect(vipZoneRect, ZONE_RADIUS, ZONE_RADIUS, fillPaint)
+        canvas.drawRoundRect(coupleZoneRect, ZONE_RADIUS, ZONE_RADIUS, fillPaint)
 
-        canvas.drawPath(lightPath, lightPaint)
+        canvas.drawPath(screenPath, screenPaint)
+        canvas.drawText(screenLabel, SCREEN_CENTER, SCREEN_LABEL_BASELINE, mapLabelPaint)
+        canvas.drawText(
+            vipLabel,
+            SCREEN_CENTER,
+            CinemaLayoutGenerator.VIP_ZONE_TOP + ZONE_LABEL_OFFSET,
+            mapLabelPaint,
+        )
+        canvas.drawText(
+            coupleLabel,
+            SCREEN_CENTER,
+            CinemaLayoutGenerator.COUPLE_ZONE_TOP + ZONE_LABEL_OFFSET,
+            mapLabelPaint,
+        )
 
-        fillPaint.color = colorVip
-        fillPaint.alpha = ZONE_ALPHA
-        canvas.drawRoundRect(vipZoneRect, 12f, 12f, fillPaint)
-        fillPaint.color = colorTertiary
-        canvas.drawRoundRect(coupleZoneRect, 12f, 12f, fillPaint)
-        fillPaint.alpha = 255
-
-        canvas.drawPath(aislePath, aislePaint)
-
-        strokePaint.color = colorPrimary
-        strokePaint.strokeWidth = 4f
-        strokePaint.strokeCap = Paint.Cap.ROUND
-        canvas.drawPath(screenPath, strokePaint)
-        strokePaint.strokeCap = Paint.Cap.BUTT
-
-        mapLabelPaint.textSize = 10f * fontScale
-        mapLabelPaint.letterSpacing = 0.2f
-        canvas.drawText(SCREEN_LABEL, SCREEN_CENTER, SCREEN_LABEL_BASELINE, mapLabelPaint)
-        mapLabelPaint.letterSpacing = 0f
-
-        mapLabelPaint.textSize = 11f * fontScale
-        rowMarkers.forEach { (row, centerY) ->
-            canvas.drawText(row, ROW_LABEL_LEFT, centerY + 4f, mapLabelPaint)
-            canvas.drawText(row, ROW_LABEL_RIGHT, centerY + 4f, mapLabelPaint)
+        for (index in rowLabels.indices) {
+            val baseline = rowCenters[index] + 4f
+            canvas.drawText(rowLabels[index], ROW_LABEL_LEFT, baseline, mapLabelPaint)
+            canvas.drawText(rowLabels[index], ROW_LABEL_RIGHT, baseline, mapLabelPaint)
         }
-
-        mapLabelPaint.textSize = 11f * fontScale
-        mapLabelPaint.letterSpacing = 0.08f
-        canvas.drawText(VIP_LABEL, SCREEN_CENTER, VIP_LABEL_BASELINE, mapLabelPaint)
-        canvas.drawText(COUPLE_LABEL, SCREEN_CENTER, COUPLE_LABEL_BASELINE, mapLabelPaint)
-        mapLabelPaint.letterSpacing = 0f
     }
 
     private fun drawSeat(canvas: Canvas, seat: Seat) {
-        val isSelected = seat.id in selectedIds
-        val matchesFilter = seat.matches(filter)
-        val alpha = if (matchesFilter) 255 else FILTERED_ALPHA
+        val alpha = seatAlpha(seat)
         val bounds = seat.bounds
-        val renderState = renderStateFor(seat, isSelected)
+        val state = renderStateFor(seat, seat.id in selectedIds)
         canvas.save()
         canvas.translate(bounds.left, bounds.top)
-        seatRenderer.drawSeat(canvas, seat.type, renderState, alpha)
+        if (seat.id == pressedSeatId) {
+            canvas.scale(
+                PRESSED_SCALE,
+                PRESSED_SCALE,
+                (bounds.right - bounds.left) / 2f,
+                (bounds.bottom - bounds.top) / 2f,
+            )
+        }
+        if (selectionProgress < 1f && seat.id in changedSelectionIds) {
+            // Crossfade between the previous and the new state; no scale animation.
+            val previousState = renderStateFor(seat, seat.id in previousSelectedIds)
+            val previousAlpha = (alpha * (1f - selectionProgress)).toInt()
+            seatRenderer.drawSeat(canvas, seat.type, previousState, previousAlpha)
+            seatRenderer.drawSeat(canvas, seat.type, state, (alpha * selectionProgress).toInt())
+        } else {
+            seatRenderer.drawSeat(canvas, seat.type, state, alpha)
+        }
         canvas.restore()
 
-        if (seatRenderer.seatWidth(seat.type) * scale / density >= LABEL_DETAIL_THRESHOLD_DP) {
-            textPaint.color = seatRenderer.labelColor(renderState)
-            textPaint.alpha = alpha
-            textPaint.textSize = if (seat.type == SeatType.COUPLE) 10f else 9f
-            canvas.drawText(seat.id, bounds.centerX, bounds.centerY + 3f, textPaint)
-            textPaint.alpha = 255
+        if (!seatRenderer.hasIcon(seat.type, state) &&
+            seatRenderer.seatWidth(seat.type) * scale / density >= LABEL_DETAIL_THRESHOLD_DP
+        ) {
+            seatLabelPaint.alpha = alpha
+            canvas.drawText(seat.id, bounds.centerX, bounds.centerY + 3.5f, seatLabelPaint)
+            seatLabelPaint.alpha = 255
         }
     }
 
-    private fun drawMinimap(canvas: Canvas) {
-        fillPaint.color = colorSurfaceContainerLow
-        fillPaint.alpha = 245
-        canvas.drawRoundRect(minimapRect, 14f * density, 14f * density, fillPaint)
-        fillPaint.alpha = 255
+    private fun seatAlpha(seat: Seat): Int {
+        val target = if (seat.matches(filter)) 255 else FILTERED_ALPHA
+        if (filterProgress >= 1f) return target
+        val previous = if (seat.matches(previousFilter)) 255 else FILTERED_ALPHA
+        return (previous + (target - previous) * filterProgress).toInt()
+    }
 
-        val inset = 7f * density
+    private fun drawMinimap(canvas: Canvas) {
+        val radius = MINIMAP_RADIUS_DP * density
+        fillPaint.color = colorBg
+        canvas.drawRoundRect(minimapRect, radius, radius, fillPaint)
+
+        val inset = 8f * density
         val contentLeft = minimapRect.left + inset
         val contentTop = minimapRect.top + inset
-        val contentWidth = minimapRect.width() - inset * 2f
-        val miniScale = contentWidth / CinemaLayoutGenerator.WORLD_WIDTH
+        val miniScale = (minimapRect.width() - inset * 2f) / roomBounds.width()
         canvas.withSave {
             clipRect(minimapRect)
             translate(contentLeft, contentTop)
             scale(miniScale, miniScale)
-            strokePaint.color = colorPrimary
-            strokePaint.strokeWidth = 4f
-            drawPath(screenPath, strokePaint)
-            seats.forEach { seat ->
-                val isSelected = seat.id in selectedIds
-                val bounds = seat.bounds
+            drawPath(screenPath, screenPaint)
+            for (index in seats.indices) {
+                val seat = seats[index]
                 save()
-                translate(bounds.left, bounds.top)
+                translate(seat.bounds.left, seat.bounds.top)
                 seatRenderer.drawSeat(
                     this,
                     seat.type,
-                    renderStateFor(seat, isSelected),
-                    if (seat.matches(filter)) 255 else FILTERED_ALPHA,
+                    renderStateFor(seat, seat.id in selectedIds),
+                    seatAlpha(seat),
                 )
                 restore()
             }
         }
 
-        strokePaint.color = colorOutlineVariant
+        strokePaint.color = colorBorderSubtle
         strokePaint.strokeWidth = 1f * density
-        canvas.drawRoundRect(minimapRect, 14f * density, 14f * density, strokePaint)
+        canvas.drawRoundRect(minimapRect, radius, radius, strokePaint)
 
-        val usableHeight = (height - reservedBottom).coerceAtLeast(1f)
-        val worldLeft = (-offsetX / scale).coerceIn(0f, CinemaLayoutGenerator.WORLD_WIDTH)
-        val worldTop = (-offsetY / scale).coerceIn(0f, CinemaLayoutGenerator.WORLD_HEIGHT)
-        val worldRight = ((width - offsetX) / scale)
-            .coerceIn(0f, CinemaLayoutGenerator.WORLD_WIDTH)
-        val worldBottom = ((usableHeight - offsetY) / scale)
-            .coerceIn(0f, CinemaLayoutGenerator.WORLD_HEIGHT)
+        val worldLeft = (-offsetX / scale).coerceIn(0f, roomBounds.right)
+        val worldTop = (-offsetY / scale).coerceIn(0f, roomBounds.bottom)
+        val worldRight = ((visibleWidth - offsetX) / scale).coerceIn(0f, roomBounds.right)
+        val worldBottom = ((visibleHeight - offsetY) / scale).coerceIn(0f, roomBounds.bottom)
         minimapViewport.set(
             contentLeft + worldLeft * miniScale,
             contentTop + worldTop * miniScale,
             contentLeft + worldRight * miniScale,
             contentTop + worldBottom * miniScale,
         )
-        strokePaint.color = colorPrimary
+        strokePaint.color = colorAccent
         strokePaint.strokeWidth = 2f * density
         canvas.drawRect(minimapViewport, strokePaint)
     }
@@ -470,6 +538,20 @@ class CinemaMapView @JvmOverloads constructor(
         else -> SeatRenderState.AVAILABLE
     }
 
+    // --- Transform helpers ---------------------------------------------------------------------
+
+    private val visibleWidth: Float
+        get() = (width - insetRight).coerceAtLeast(1f)
+
+    private val visibleHeight: Float
+        get() = (height - insetBottom).coerceAtLeast(1f)
+
+    private val isMinimapVisible: Boolean
+        get() = transformInitialized && !isAtDefaultTransform
+
+    private val animationsEnabled: Boolean
+        get() = ValueAnimator.areAnimatorsEnabled()
+
     private fun findSeatAt(screenX: Float, screenY: Float): Seat? {
         val world = CoordinateMath.screenToWorld(
             screen = Point2(screenX, screenY),
@@ -480,102 +562,136 @@ class CinemaMapView @JvmOverloads constructor(
         return SeatHitTester.findSeat(seats, world.x, world.y, tolerance)
     }
 
+    private fun activateSeat(seat: Seat) {
+        if (shouldZoomBeforeSelection) {
+            focusOnSeat(seat.id)
+            onOverviewSeatFocused?.invoke(seat)
+        } else {
+            onSeatTapped?.invoke(seat)
+        }
+        clearPressed()
+    }
+
     private fun calculateDefaultTransform(w: Int, h: Int) {
         if (w <= 0 || h <= 0) return
-        val usableHeight = (h - reservedBottom).coerceAtLeast(h * 0.55f)
-        val viewportInset = 16f * density
-        val availableWidth = (w - viewportInset * 2f).coerceAtLeast(1f)
+        val usableWidth = (w - insetRight).coerceAtLeast(w * 0.4f)
+        val usableHeight = (h - insetBottom).coerceAtLeast(h * 0.4f)
+        val viewportInset = VIEWPORT_PADDING_DP * density
+        val availableWidth = (usableWidth - viewportInset * 2f).coerceAtLeast(1f)
         val availableHeight = (usableHeight - viewportInset * 2f).coerceAtLeast(1f)
-        val overviewScale = min(
-            availableWidth / floorRect.width(),
-            availableHeight / floorRect.height(),
+        defaultScale = min(
+            availableWidth / roomBounds.width(),
+            availableHeight / roomBounds.height(),
         )
-
-        defaultScale = overviewScale
         minScale = defaultScale * 0.82f
         maxScale = defaultScale * 4.2f
-        defaultOffsetX = w / 2f - floorRect.centerX() * defaultScale
-        defaultOffsetY = usableHeight / 2f - floorRect.centerY() * defaultScale
+        defaultOffsetX = usableWidth / 2f - roomBounds.centerX() * defaultScale
+        defaultOffsetY = clampedOffsetY(defaultScale, 0f, usableHeight)
     }
 
-    private fun clampOffsets() {
-        val usableHeight = (height - reservedBottom).coerceAtLeast(1f)
-        val scaledWidth = floorRect.width() * scale
-        val scaledHeight = floorRect.height() * scale
-
-        offsetX = if (scaledWidth <= width) {
-            width / 2f - floorRect.centerX() * scale
+    /** Bounded pan: the room can never be dragged out of the visible viewport. */
+    private fun clampedOffsetX(forScale: Float, x: Float): Float {
+        val scaledWidth = roomBounds.width() * forScale
+        return if (scaledWidth <= visibleWidth) {
+            visibleWidth / 2f - roomBounds.centerX() * forScale
         } else {
-            offsetX.coerceIn(
-                width - floorRect.right * scale,
-                -floorRect.left * scale,
-            )
-        }
-
-        offsetY = if (scaledHeight <= usableHeight) {
-            usableHeight / 2f - floorRect.centerY() * scale
-        } else {
-            offsetY.coerceIn(
-                usableHeight - floorRect.bottom * scale,
-                -floorRect.top * scale,
-            )
+            x.coerceIn(visibleWidth - roomBounds.right * forScale, -roomBounds.left * forScale)
         }
     }
 
-    private fun animateTransformTo(targetScale: Float, targetX: Float, targetY: Float) {
-        transformAnimator?.cancel()
-        if (!ValueAnimator.areAnimatorsEnabled()) {
-            scale = targetScale
-            offsetX = targetX
-            offsetY = targetY
-            clampOffsets()
-            updateWorldMatrix()
-            notifyTransformState(force = true)
-            invalidate()
+    /**
+     * Vertically the room is top-aligned (screen first) when it fits, so spare height ends up
+     * between the room and the sheet instead of above the screen line.
+     */
+    private fun clampedOffsetY(forScale: Float, y: Float, viewport: Float = visibleHeight): Float {
+        val scaledHeight = roomBounds.height() * forScale
+        val padding = VIEWPORT_PADDING_DP * density
+        return if (scaledHeight + padding * 2f <= viewport) {
+            padding - roomBounds.top * forScale
+        } else if (scaledHeight <= viewport) {
+            viewport / 2f - roomBounds.centerY() * forScale
+        } else {
+            y.coerceIn(viewport - roomBounds.bottom * forScale, -roomBounds.top * forScale)
+        }
+    }
+
+    private fun onTransformChanged(force: Boolean = false) {
+        offsetX = clampedOffsetX(scale, offsetX)
+        offsetY = clampedOffsetY(scale, offsetY)
+        worldMatrix.setScale(scale, scale)
+        worldMatrix.postTranslate(offsetX, offsetY)
+        notifyTransformState(force)
+        invalidate()
+    }
+
+    private fun zoomBy(factor: Float) {
+        onTransformInteractionStarted?.invoke()
+        val running = cameraSpring.isRunning
+        val baseScale = if (running) cameraTargetScale else scale
+        val baseX = if (running) cameraTargetX else offsetX
+        val baseY = if (running) cameraTargetY else offsetY
+        val targetScale = (baseScale * factor).coerceIn(minScale, maxScale)
+        val focus = Point2(visibleWidth / 2f, visibleHeight / 2f)
+        val target = CoordinateMath.offsetAfterZoom(focus, baseScale, targetScale, Point2(baseX, baseY))
+        animateCameraTo(targetScale, target.x, target.y)
+    }
+
+    private fun animateCameraTo(
+        targetScale: Float,
+        targetX: Float,
+        targetY: Float,
+        highlight: Seat? = null,
+    ) {
+        cancelCamera()
+        cameraTargetScale = targetScale
+        cameraTargetX = clampedOffsetX(targetScale, targetX)
+        cameraTargetY = clampedOffsetY(targetScale, targetY)
+        if (!animationsEnabled || !isAttachedToWindow) {
+            applyCameraTarget()
             return
         }
-        val startScale = scale
-        val startX = offsetX
-        val startY = offsetY
+        cameraStartScale = scale
+        cameraStartX = offsetX
+        cameraStartY = offsetY
+        pendingHighlightSeat = highlight
+        cameraHolder.value = 0f
+        cameraSpring.setStartValue(0f)
+        cameraSpring.animateToFinalPosition(1f)
+    }
 
-        transformAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 360L
-            interpolator = DecelerateInterpolator()
-            addUpdateListener { animator ->
-                val progress = animator.animatedValue as Float
-                scale = startScale + (targetScale - startScale) * progress
-                offsetX = startX + (targetX - startX) * progress
-                offsetY = startY + (targetY - startY) * progress
-                clampOffsets()
-                updateWorldMatrix()
-                notifyTransformState()
-                invalidate()
-            }
-            start()
+    private fun applyCameraTarget() {
+        scale = cameraTargetScale
+        offsetX = cameraTargetX
+        offsetY = cameraTargetY
+        onTransformChanged(force = true)
+        accessibilityHelper.invalidateRoot()
+    }
+
+    private fun applyCameraProgress(progress: Float) {
+        scale = cameraStartScale + (cameraTargetScale - cameraStartScale) * progress
+        offsetX = cameraStartX + (cameraTargetX - cameraStartX) * progress
+        offsetY = cameraStartY + (cameraTargetY - cameraStartY) * progress
+        onTransformChanged()
+    }
+
+    /** Any touch cancels a running camera spring, leaving the camera where it is. */
+    private fun cancelCamera() {
+        if (cameraSpring.isRunning) cameraSpring.cancel()
+    }
+
+    private fun startHighlight(seat: Seat) {
+        if (!animationsEnabled) return
+        highlightSeat = seat
+        highlightAlpha = 1f
+        highlightAnimator.cancel()
+        highlightAnimator.start()
+    }
+
+    private fun clearPressed() {
+        if (pressedSeatId != null) {
+            pressedSeatId = null
+            invalidate()
         }
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        parent?.requestDisallowInterceptTouchEvent(event.actionMasked != MotionEvent.ACTION_UP)
-        scaleDetector.onTouchEvent(event)
-        gestureDetector.onTouchEvent(event)
-        if (event.actionMasked == MotionEvent.ACTION_UP ||
-            event.actionMasked == MotionEvent.ACTION_CANCEL
-        ) {
-            parent?.requestDisallowInterceptTouchEvent(false)
-        }
-        return true
-    }
-
-    override fun performClick(): Boolean {
-        super.performClick()
-        return true
-    }
-
-    override fun onDetachedFromWindow() {
-        transformAnimator?.cancel()
-        super.onDetachedFromWindow()
     }
 
     private fun notifyTransformState(force: Boolean = false) {
@@ -587,61 +703,161 @@ class CinemaMapView @JvmOverloads constructor(
         }
     }
 
-    private fun updateWorldMatrix() {
-        worldMatrix.reset()
-        worldMatrix.setScale(scale, scale)
-        worldMatrix.postTranslate(offsetX, offsetY)
-    }
-
     private fun updateMinimapBounds() {
         val left = 12f * density
         val top = 12f * density
-        val miniWidth = 112f * density
-        val miniHeight = miniWidth * CinemaLayoutGenerator.WORLD_HEIGHT /
-            CinemaLayoutGenerator.WORLD_WIDTH
+        val miniWidth = 96f * density
+        val miniHeight = miniWidth * roomBounds.height() / roomBounds.width()
         minimapRect.set(left, top, left + miniWidth, top + miniHeight)
     }
 
+    // --- Input and lifecycle -------------------------------------------------------------------
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        parent?.requestDisallowInterceptTouchEvent(event.actionMasked != MotionEvent.ACTION_UP)
+        scaleDetector.onTouchEvent(event)
+        gestureDetector.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_UP ||
+            event.actionMasked == MotionEvent.ACTION_CANCEL
+        ) {
+            clearPressed()
+            parent?.requestDisallowInterceptTouchEvent(false)
+            accessibilityHelper.invalidateRoot()
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean =
+        accessibilityHelper.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        accessibilityHelper.dispatchKeyEvent(event) || super.dispatchKeyEvent(event)
+
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        accessibilityHelper.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+    }
+
+    override fun onDetachedFromWindow() {
+        cameraSpring.cancel()
+        filterAnimator.cancel()
+        selectionAnimator.cancel()
+        highlightAnimator.cancel()
+        filterProgress = 1f
+        selectionProgress = 1f
+        super.onDetachedFromWindow()
+    }
+
+    /** TalkBack: one virtual node per seat (id, type, status, price, selected or not). */
+    private inner class SeatAccessibilityHelper : ExploreByTouchHelper(this@CinemaMapView) {
+        override fun getVirtualViewAt(x: Float, y: Float): Int {
+            val seat = findSeatAt(x, y) ?: return INVALID_ID
+            return seats.indexOf(seat)
+        }
+
+        override fun getVisibleVirtualViews(virtualViewIds: MutableList<Int>) {
+            for (index in seats.indices) {
+                if (screenBoundsOf(seats[index], a11yRect)) virtualViewIds.add(index)
+            }
+        }
+
+        override fun onPopulateNodeForVirtualView(
+            virtualViewId: Int,
+            node: AccessibilityNodeInfoCompat,
+        ) {
+            val seat = seats.getOrNull(virtualViewId)
+            if (seat == null || !screenBoundsOf(seat, a11yRect)) a11yRect.set(0, 0, 1, 1)
+            @Suppress("DEPRECATION")
+            node.setBoundsInParent(a11yRect)
+            if (seat == null) {
+                node.contentDescription = ""
+                return
+            }
+            node.contentDescription = describe(seat)
+            node.className = SEAT_CLASS_NAME
+            node.isSelected = seat.id in selectedIds
+            node.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK)
+        }
+
+        override fun onPerformActionForVirtualView(
+            virtualViewId: Int,
+            action: Int,
+            arguments: Bundle?,
+        ): Boolean {
+            val seat = seats.getOrNull(virtualViewId) ?: return false
+            if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) return false
+            onSeatTapped?.invoke(seat)
+            invalidateVirtualView(virtualViewId)
+            return true
+        }
+
+        private fun describe(seat: Seat): String {
+            val price = PriceFormat.vnd(seat.type.price)
+            val base = if (seat.id in selectedIds) {
+                context.getString(R.string.seat_a11y_selected, seat.id, seat.type.label, price)
+            } else {
+                context.getString(
+                    R.string.seat_a11y,
+                    seat.id,
+                    seat.type.label,
+                    seat.status.label,
+                    price,
+                )
+            }
+            return if (seat.matches(filter)) {
+                base
+            } else {
+                base + context.getString(R.string.seat_a11y_filtered)
+            }
+        }
+
+        private fun screenBoundsOf(seat: Seat, out: Rect): Boolean {
+            out.set(
+                (seat.bounds.left * scale + offsetX).toInt(),
+                (seat.bounds.top * scale + offsetY).toInt(),
+                (seat.bounds.right * scale + offsetX).toInt(),
+                (seat.bounds.bottom * scale + offsetY).toInt(),
+            )
+            return out.intersect(0, 0, width, height) && !out.isEmpty
+        }
+    }
+
     private companion object {
-        const val FLOOR_LEFT = 8f
-        const val FLOOR_TOP = 8f
-        const val FLOOR_RIGHT = 632f
-        const val FLOOR_BOTTOM = 634f
+        const val SEAT_CLASS_NAME = "android.widget.Button"
         const val ZONE_LEFT = 20f
         const val ZONE_RIGHT = 620f
-        const val VIP_ZONE_TOP = 272f
-        const val VIP_ZONE_BOTTOM = 470f
-        const val COUPLE_ZONE_TOP = 464f
-        const val COUPLE_ZONE_BOTTOM = 630f
+        const val ZONE_RADIUS = 16f
+        const val ZONE_LABEL_OFFSET = 18f
         const val SCREEN_LEFT = 99f
         const val SCREEN_CENTER = 320f
         const val SCREEN_RIGHT = 541f
         const val SCREEN_BASELINE = 44f
         const val SCREEN_CURVE = 16f
-        const val SCREEN_LABEL_BASELINE = 72f
-        const val LIGHT_BOTTOM_LEFT = 44f
-        const val LIGHT_BOTTOM_RIGHT = 596f
-        const val LIGHT_BOTTOM = 188f
-        const val ROW_LABEL_LEFT = 24f
-        const val ROW_LABEL_RIGHT = 616f
-        const val FIRST_AISLE_CENTER = 223f
-        const val SECOND_AISLE_CENTER = 417f
-        const val COUPLE_AISLE_CENTER = 325f
-        const val REGULAR_SEATS_BOTTOM = 454f
-        const val COUPLE_SEATS_BOTTOM = 618f
-        const val HORIZONTAL_AISLE_CENTER = 471f
-        const val VIP_LABEL_BASELINE = 284f
-        const val COUPLE_LABEL_BASELINE = 480f
-        const val SCREEN_LABEL = "M À N H Ì N H"
-        const val VIP_LABEL = "VIP"
-        const val COUPLE_LABEL = "GHẾ ĐÔI"
-        const val LIGHT_START_ALPHA = 36
-        const val ZONE_ALPHA = 20
+        const val SCREEN_LABEL_BASELINE = 68f
+        const val ROW_LABEL_LEFT = 30f
+        const val ROW_LABEL_RIGHT = 610f
+        const val CANVAS_LABEL_SIZE = 12f
+        const val SEAT_LABEL_SIZE = 10f
         const val TOUCH_SLOP_DP = 8f
         const val MIN_SELECTABLE_SEAT_DP = 28f
         const val MIN_FOCUSED_SEAT_DP = 32f
         const val LABEL_DETAIL_THRESHOLD_DP = 22f
-        const val FILTERED_ALPHA = 64
+        const val FILTERED_ALPHA = 77
+        const val PRESSED_SCALE = 0.94f
+        const val VIEWPORT_PADDING_DP = 16f
+        const val MINIMAP_RADIUS_DP = 12f
+        const val BUTTON_ZOOM_FACTOR = 1.5f
+        const val CAMERA_STIFFNESS = 400f
+        const val CAMERA_MIN_VISIBLE_CHANGE = 0.001f
+        const val FILTER_FADE_MS = 180L
+        const val SELECTION_FADE_MS = 120L
+        const val HIGHLIGHT_FADE_MS = 450L
         const val SCALE_EPSILON = 0.001f
         const val OFFSET_EPSILON = 0.75f
     }

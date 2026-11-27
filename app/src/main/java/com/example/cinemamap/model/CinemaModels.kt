@@ -15,7 +15,7 @@ data class WorldRect(
 }
 
 enum class SeatType(val label: String, val shortLabel: String, val price: Int) {
-    STANDARD("Ghế Standard", "S", 90_000),
+    STANDARD("Ghế thường", "S", 90_000),
     VIP("Ghế VIP", "V", 130_000),
     COUPLE("Ghế đôi", "C", 220_000),
 }
@@ -23,7 +23,7 @@ enum class SeatType(val label: String, val shortLabel: String, val price: Int) {
 enum class SeatStatus(val label: String) {
     AVAILABLE("Trống"),
     BOOKED("Đã đặt"),
-    LOCKED("Bị khóa"),
+    LOCKED("Bị khoá"),
 }
 
 data class Seat(
@@ -36,23 +36,25 @@ data class Seat(
     val bounds: WorldRect,
 )
 
-enum class SeatFilter(val label: String) {
-    ALL("Tất cả"),
-    STANDARD("Ghế Standard"),
-    VIP("Ghế VIP"),
-    COUPLE("Ghế đôi"),
-    AVAILABLE("Chỉ ghế trống"),
-    BOOKED("Đã đặt"),
-    LOCKED("Bị khóa"),
+/**
+ * Combined filter: a seat matches when its type is one of [types] (an empty set means
+ * every type) AND, when [availableOnly] is on, it is still available.
+ */
+data class SeatFilter(
+    val types: Set<SeatType> = emptySet(),
+    val availableOnly: Boolean = false,
+) {
+    val isActive: Boolean
+        get() = types.isNotEmpty() || availableOnly
+
+    fun withType(type: SeatType, enabled: Boolean): SeatFilter =
+        copy(types = if (enabled) types + type else types - type)
+
+    companion object {
+        val ALL = SeatFilter()
+    }
 }
 
-fun Seat.matches(filter: SeatFilter): Boolean = when (filter) {
-    SeatFilter.ALL -> true
-    SeatFilter.STANDARD -> type == SeatType.STANDARD
-    SeatFilter.VIP -> type == SeatType.VIP
-    SeatFilter.COUPLE -> type == SeatType.COUPLE
-    SeatFilter.AVAILABLE -> status == SeatStatus.AVAILABLE
-    SeatFilter.BOOKED -> status == SeatStatus.BOOKED
-    SeatFilter.LOCKED -> status == SeatStatus.LOCKED
-}
-
+fun Seat.matches(filter: SeatFilter): Boolean =
+    (filter.types.isEmpty() || type in filter.types) &&
+        (!filter.availableOnly || status == SeatStatus.AVAILABLE)

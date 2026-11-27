@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sunken track: outer radius 16 = cell radius 12 + padding 4. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/surface_sunken" />
+    <corners android:radius="@dimen/radius_md" />
+</shape>

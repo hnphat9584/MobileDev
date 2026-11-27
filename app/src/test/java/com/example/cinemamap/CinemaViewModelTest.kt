@@ -3,6 +3,7 @@ package com.example.cinemamap
 import androidx.lifecycle.SavedStateHandle
 import com.example.cinemamap.model.SeatFilter
 import com.example.cinemamap.model.SeatStatus
+import com.example.cinemamap.model.SeatType
 import com.example.cinemamap.ui.CinemaViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,12 +20,17 @@ class CinemaViewModelTest {
         }
 
         initial.toggleSeat(availableSeat)
-        initial.setFilter(SeatFilter.VIP)
+        initial.setTypeFilter(SeatType.VIP, enabled = true)
+        initial.setTypeFilter(SeatType.STANDARD, enabled = true)
+        initial.setAvailableOnly(true)
 
         val restored = CinemaViewModel(savedState).uiState.value
 
         assertTrue(availableSeat.id in restored.selectedIds)
-        assertEquals(SeatFilter.VIP, restored.filter)
+        assertEquals(
+            SeatFilter(types = setOf(SeatType.VIP, SeatType.STANDARD), availableOnly = true),
+            restored.filter,
+        )
     }
 
     @Test
@@ -54,10 +60,28 @@ class CinemaViewModelTest {
     }
 
     @Test
-    fun `unknown saved filter safely falls back to all`() {
-        val savedState = SavedStateHandle(mapOf("seat_filter" to "REMOVED_FILTER"))
+    fun `unknown saved seat types are ignored`() {
+        val savedState = SavedStateHandle(
+            mapOf("seat_filter_types" to arrayOf("REMOVED_TYPE", SeatType.VIP.name)),
+        )
 
-        assertEquals(SeatFilter.ALL, CinemaViewModel(savedState).uiState.value.filter)
+        assertEquals(
+            SeatFilter(types = setOf(SeatType.VIP)),
+            CinemaViewModel(savedState).uiState.value.filter,
+        )
+    }
+
+    @Test
+    fun `clearing the filter keeps the selection`() {
+        val viewModel = CinemaViewModel(SavedStateHandle())
+        val pair = viewModel.suggestPair()
+        viewModel.setTypeFilter(SeatType.COUPLE, enabled = true)
+        viewModel.setAvailableOnly(true)
+
+        viewModel.clearFilter()
+
+        assertEquals(SeatFilter.ALL, viewModel.uiState.value.filter)
+        assertEquals(pair.map { it.id }.toSet(), viewModel.uiState.value.selectedIds)
     }
 
     @Test
