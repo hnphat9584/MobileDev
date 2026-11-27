@@ -15,7 +15,7 @@ import org.junit.Test
 class SelectionPresentationTest {
     private val standard = seat("B2", "B", 2, SeatType.STANDARD)
     private val vip = seat("A1", "A", 1, SeatType.VIP)
-    private val couple = seat("K1", "K", 1, SeatType.COUPLE)
+    private val couple = seat("K1-2", "K", 1, SeatType.COUPLE)
 
     @Test
     fun `empty selection offers suggestion and disables continue`() {

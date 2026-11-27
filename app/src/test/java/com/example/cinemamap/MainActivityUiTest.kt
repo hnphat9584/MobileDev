@@ -336,7 +336,7 @@ class MainActivityUiTest {
         scenario.onActivity { activity ->
             val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
             assertTrue("The first layout must start at the default transform", map.isAtDefaultTransform)
-            map.focusOnSeat("M5")
+            map.focusOnSeat("M9-10")
         }
         idle()
         scenario.onActivity { activity ->

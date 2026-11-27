@@ -19,6 +19,18 @@ class CinemaLayoutGeneratorTest {
     }
 
     @Test
+    fun `couple pills are numbered as seat pairs and every other seat singly`() {
+        val coupleRowK = seats.filter { it.type == SeatType.COUPLE && it.row == "K" }.map { it.id }
+        assertEquals(
+            listOf("K1-2", "K3-4", "K5-6", "K7-8", "K9-10", "K11-12", "K13-14", "K15-16"),
+            coupleRowK,
+        )
+        assertTrue(seats.filter { it.type == SeatType.COUPLE }.all { it.id.matches(Regex("[K-N]\\d+-\\d+")) })
+        assertTrue(seats.filter { it.type != SeatType.COUPLE }.all { it.id.matches(Regex("[A-J]\\d+")) })
+        assertEquals(listOf("F1", "F2", "F3"), seats.filter { it.row == "F" }.take(3).map { it.id })
+    }
+
+    @Test
     fun `layout contains every advertised type and base status`() {
         SeatType.entries.forEach { type -> assertTrue(seats.any { it.type == type }) }
         SeatStatus.entries.forEach { status -> assertTrue(seats.any { it.status == status }) }

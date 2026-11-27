@@ -66,10 +66,13 @@ object CinemaLayoutGenerator {
                 val x = SEAT_AREA_LEFT + columnIndex * (COUPLE_SEAT_WIDTH + SEAT_GAP) +
                     aisleOffset
                 val serial = seats.size
+                // A couple pill is two seats sold together, so it is numbered as a pair:
+                // K1-2, K3-4, ... ([number] is the first seat of the pair).
+                val firstSeat = columnIndex * 2 + 1
                 seats += Seat(
-                    id = "$rowChar${columnIndex + 1}",
+                    id = "$rowChar$firstSeat-${firstSeat + 1}",
                     row = rowChar.toString(),
-                    number = columnIndex + 1,
+                    number = firstSeat,
                     zone = "Khu ghế đôi",
                     type = SeatType.COUPLE,
                     status = coupleStatusFor(serial),

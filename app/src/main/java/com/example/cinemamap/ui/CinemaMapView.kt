@@ -148,7 +148,6 @@ class CinemaMapView @JvmOverloads constructor(
         textSize = CANVAS_LABEL_SIZE * fontScale
         typeface = labelTypeface
     }
-    private val seatLabelPaint = Paint(mapLabelPaint).apply { textSize = SEAT_LABEL_SIZE }
 
     // --- Motion --------------------------------------------------------------------------------
     private var cameraStartScale = 1f
@@ -473,6 +472,9 @@ class CinemaMapView @JvmOverloads constructor(
         val alpha = seatAlpha(seat)
         val bounds = seat.bounds
         val state = renderStateFor(seat, seat.id in selectedIds)
+        // Detail level is decided once for the whole map (by the regular seat size), so couple
+        // pills never show numbers that are too small to read while the other seats show none.
+        val label = if (showSeatLabels) seat.id else null
         canvas.save()
         canvas.translate(bounds.left, bounds.top)
         if (seat.id == pressedSeatId) {
@@ -487,21 +489,16 @@ class CinemaMapView @JvmOverloads constructor(
             // Crossfade between the previous and the new state; no scale animation.
             val previousState = renderStateFor(seat, seat.id in previousSelectedIds)
             val previousAlpha = (alpha * (1f - selectionProgress)).toInt()
-            seatRenderer.drawSeat(canvas, seat.type, previousState, previousAlpha)
-            seatRenderer.drawSeat(canvas, seat.type, state, (alpha * selectionProgress).toInt())
+            seatRenderer.drawSeat(canvas, seat.type, previousState, previousAlpha, label)
+            seatRenderer.drawSeat(canvas, seat.type, state, (alpha * selectionProgress).toInt(), label)
         } else {
-            seatRenderer.drawSeat(canvas, seat.type, state, alpha)
+            seatRenderer.drawSeat(canvas, seat.type, state, alpha, label)
         }
         canvas.restore()
-
-        if (!seatRenderer.hasIcon(seat.type, state) &&
-            seatRenderer.seatWidth(seat.type) * scale / density >= LABEL_DETAIL_THRESHOLD_DP
-        ) {
-            seatLabelPaint.alpha = alpha
-            canvas.drawText(seat.id, bounds.centerX, bounds.centerY + 3.5f, seatLabelPaint)
-            seatLabelPaint.alpha = 255
-        }
     }
+
+    private val showSeatLabels: Boolean
+        get() = seatRenderer.regularWidth * scale / density >= LABEL_DETAIL_THRESHOLD_DP
 
     private fun seatAlpha(seat: Seat): Int {
         val target = if (seat.matches(filter)) 255 else FILTERED_ALPHA
@@ -882,7 +879,6 @@ class CinemaMapView @JvmOverloads constructor(
         const val ROW_LABEL_LEFT = 30f
         const val ROW_LABEL_RIGHT = 610f
         const val CANVAS_LABEL_SIZE = 12f
-        const val SEAT_LABEL_SIZE = 10f
         const val TOUCH_SLOP_DP = 8f
         const val MIN_SELECTABLE_SEAT_DP = 22f
         const val LANDSCAPE_SIDE_RESERVE_DP = 176f

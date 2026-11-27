@@ -53,7 +53,7 @@ class SeatHitTesterTest {
         listOf(
             Triple(1.6f, Point2(-40f, 120f), "E2"),
             Triple(0.9f, Point2(210f, 15f), "G8"),
-            Triple(3.4f, Point2(-900f, -1200f), "M5"),
+            Triple(3.4f, Point2(-900f, -1200f), "M9-10"),
         ).forEach { (scale, offset, id) ->
             val target = seat(id)
             val nearRightEdge = CoordinateMath.worldToScreen(
