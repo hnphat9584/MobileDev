@@ -8,6 +8,8 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.Visibility.GONE
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
+import androidx.test.espresso.matcher.ViewMatchers.isChecked
+import androidx.test.espresso.matcher.ViewMatchers.isEnabled
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -45,12 +47,13 @@ class MainActivityUiTest {
 
     @Test
     fun `compact legend and primary controls remain visible`() {
-        onView(withText("Chọn ghế")).check(matches(isDisplayed()))
+        onView(withText("Sơ đồ ghế")).check(matches(isDisplayed()))
         onView(withText("Phòng 2 • 19:30 • 2D Phụ đề")).check(matches(isDisplayed()))
         onView(withContentDescription("Quay lại")).check(matches(isDisplayed()))
         onView(withId(R.id.cinemaMap)).check(matches(isDisplayed()))
         onView(withId(R.id.filterButton)).check(matches(isDisplayed()))
-        onView(withId(R.id.resetButton)).check(matches(isDisplayed()))
+        onView(withId(R.id.filterButton)).check(matches(withText("Loại ghế")))
+        onView(withId(R.id.resetButton)).check(matches(withEffectiveVisibility(GONE)))
         onView(withId(R.id.legendCard)).check(matches(isDisplayed()))
         onView(withId(R.id.legendToggleButton))
             .check(matches(withContentDescription("Ẩn chú giải")))
@@ -60,25 +63,29 @@ class MainActivityUiTest {
     fun `filter survives activity recreation`() {
         onView(withId(R.id.filterButton)).perform(click())
         onView(withText("Ghế VIP")).perform(click())
-        onView(withId(R.id.filterButton)).check(matches(withText("Lọc: Ghế VIP")))
+        onView(withId(R.id.filterButton)).check(matches(withText("Loại ghế: Ghế VIP")))
 
         scenario.recreate()
 
-        onView(withId(R.id.filterButton)).check(matches(withText("Lọc: Ghế VIP")))
+        onView(withId(R.id.filterButton)).check(matches(withText("Loại ghế: Ghế VIP")))
     }
 
     @Test
     @Config(sdk = [35], qualifiers = "w800dp-h400dp-land-xxhdpi")
     fun `landscape starts with room overview then focuses a seat for selection`() {
-        onView(withId(R.id.landscapeRail)).check(matches(isDisplayed()))
+        onView(withId(R.id.landscapeHeader)).check(matches(isDisplayed()))
         onView(withText("PHI VỤ BÊN CẢNG")).check(matches(isDisplayed()))
         onView(withId(R.id.backButton)).check(matches(isDisplayed()))
+        onView(withId(R.id.quickFilterGroup)).check(matches(isDisplayed()))
+        onView(withId(R.id.filterButton)).check(matches(withText("Loại ghế")))
         onView(withId(R.id.legendCard)).check(matches(isDisplayed()))
         onView(withId(R.id.root))
             .check(matches(isAssignableFrom(androidx.coordinatorlayout.widget.CoordinatorLayout::class.java)))
         onView(withId(R.id.legendToggleButton))
             .check(matches(withContentDescription("Ẩn chú giải")))
-        onView(withId(R.id.selectionPanelButton)).check(matches(isDisplayed()))
+        onView(withId(R.id.selectionPanelButton))
+            .check(matches(withContentDescription(containsString("Mở danh sách ghế"))))
+        onView(withId(R.id.resetButton)).check(matches(withEffectiveVisibility(GONE)))
 
         scenario.onActivity { activity ->
             val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
@@ -95,6 +102,7 @@ class MainActivityUiTest {
 
         onView(withId(R.id.legendToggleButton))
             .check(matches(withContentDescription("Mở chú giải")))
+        onView(withId(R.id.resetButton)).check(matches(isDisplayed()))
 
         scenario.onActivity { activity ->
             val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
@@ -110,9 +118,13 @@ class MainActivityUiTest {
             .check(matches(withText(containsString("Đã chọn 2 ghế"))))
         onView(withId(R.id.suggestPairButton))
             .check(matches(withEffectiveVisibility(GONE)))
-        onView(withId(R.id.closeSelectionPanelButton)).perform(click())
-        onView(withId(R.id.landscapeSelectionPanel))
-            .check(matches(withEffectiveVisibility(GONE)))
+        onView(withId(R.id.continueButton)).check(matches(isEnabled()))
+        onView(withId(R.id.selectionPanelButton)).perform(click())
+        onView(withId(R.id.selectionPanelButton))
+            .check(matches(withContentDescription(containsString("Mở danh sách ghế"))))
+        onView(withId(R.id.resetButton)).perform(click())
+        shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+        onView(withId(R.id.resetButton)).check(matches(withEffectiveVisibility(GONE)))
     }
 
     @Test
@@ -130,15 +142,30 @@ class MainActivityUiTest {
         RuntimeEnvironment.setQualifiers("w800dp-h400dp-land-xxhdpi")
         scenario.recreate()
 
-        onView(withId(R.id.landscapeRail)).check(matches(isDisplayed()))
+        onView(withId(R.id.landscapeHeader)).check(matches(isDisplayed()))
         onView(withId(R.id.root))
             .check(matches(isAssignableFrom(androidx.coordinatorlayout.widget.CoordinatorLayout::class.java)))
-        onView(withId(R.id.filterButton)).check(matches(withText("Ghế VIP")))
+        onView(withId(R.id.filterButton)).check(matches(withText("Loại ghế: Ghế VIP")))
         onView(withId(R.id.legendToggleButton))
             .check(matches(withContentDescription("Mở chú giải")))
         onView(withId(R.id.selectionPanelButton)).perform(click())
         onView(withId(R.id.selectionSummary))
             .check(matches(withText(containsString("Đã chọn 2 ghế"))))
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w800dp-h400dp-land-xxhdpi")
+    fun `quick seat type filters remain explicit and survive recreation`() {
+        onView(withId(R.id.filterVipChip)).perform(click())
+        onView(withId(R.id.filterVipChip)).check(matches(isChecked()))
+        onView(withId(R.id.filterButton))
+            .check(matches(withText("Loại ghế: Ghế VIP")))
+
+        scenario.recreate()
+
+        onView(withId(R.id.filterVipChip)).check(matches(isChecked()))
+        onView(withId(R.id.filterButton))
+            .check(matches(withText("Loại ghế: Ghế VIP")))
     }
 }
 

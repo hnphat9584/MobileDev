@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
 - Focal zoom keeps the same world point under the two-finger focus.
 - Seat IDs remain unique and all geometry remains inside world bounds.
 - Selection and filters restore from `SavedStateHandle`.
-- Compact legend stays visible in purpose-built whitespace without covering seats.
+- Compact legend uses an integrated 48dp edge handle without a detached floating button.
 - Legend can collapse to a 48dp edge control, auto-collapses for map transforms, and
   preserves its expanded state across activity recreation.
 - Filter state survives activity recreation.
@@ -61,9 +61,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
 - Portrait-to-landscape recreation keeps selection and filter state without a view-state
   class mismatch or process crash.
 - Light and dark theme goldens verify both the XML surfaces and custom Canvas palette.
-- Landscape starts with the whole room visible and no required pan, keeps movie/session
-  information separate from the tool rail, then focuses a seat to at least 32dp before
-  selection; its right-side ticket summary panel toggles independently.
+- The contextual `Toàn cảnh` action is hidden at the default transform, appears after
+  pan/zoom/focus, and hides again after reset without clearing filters or selection.
+- The default filter trigger reads `Loại ghế`; landscape quick chips expose explicit seat
+  types and restore their checked state after recreation.
+- Landscape starts with the whole room visible and no required pan, has no persistent
+  left tool rail, then focuses a seat to at least 32dp before selection; its integrated
+  right-side ticket panel handle toggles independently and preserves the shared state.
 - Lint reports zero errors and the debug APK builds successfully.
 
 ## Evidence policy
