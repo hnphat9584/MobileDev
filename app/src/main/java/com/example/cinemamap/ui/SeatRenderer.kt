@@ -38,7 +38,7 @@ class SeatRenderer(context: Context) {
     val colorAccent = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0)
 
     @ColorInt private val colorOnAccent = ContextCompat.getColor(context, R.color.on_accent)
-    @ColorInt private val colorBg = ContextCompat.getColor(context, R.color.bg)
+    @ColorInt private val colorBg = ContextCompat.getColor(context, R.color.surface_raised)
     @ColorInt private val colorBorderSubtle = ContextCompat.getColor(context, R.color.border_subtle)
     @ColorInt private val colorBorderDefault = ContextCompat.getColor(context, R.color.border_default)
     @ColorInt private val colorIconMuted = ContextCompat.getColor(context, R.color.icon_muted)

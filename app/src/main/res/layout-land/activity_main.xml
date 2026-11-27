@@ -119,7 +119,7 @@
                 android:paddingHorizontal="@dimen/space_4"
                 android:textAppearance="@style/TextAppearance.Cinema.Label"
                 android:textColor="@color/text_primary"
-                app:backgroundTint="@color/bg"
+                app:backgroundTint="@color/surface_raised"
                 app:cornerRadius="24dp"
                 app:icon="@drawable/ic_lucide_chevron_left"
                 app:iconPadding="@dimen/space_2"

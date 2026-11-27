@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- level_1 surface: bg + 1px border_subtle, 28dp corners. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/bg" />
+    <solid android:color="@color/surface_raised" />
     <stroke
         android:width="@dimen/stroke_hairline"
         android:color="@color/border_subtle" />

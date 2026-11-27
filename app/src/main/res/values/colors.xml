@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The single accent. Only selected seats, the primary action and the screen line use it. -->
-    <color name="primary">#5B2678</color>
+    <!--
+        Warm "paper and velvet" palette: a warm off-white page, white raised surfaces, warm
+        greys, and one accent, cinema-velvet red. Only selected seats, the primary action and the
+        screen line use the accent. Seat types and states never rely on colour alone.
+    -->
+    <color name="primary">#9E2A2B</color>
     <color name="on_primary">#FFFFFF</color>
 
-    <!-- Quiet Canvas tokens (role-based). 90% neutrals + one accent (colorPrimary). -->
-    <color name="bg">#FFFFFF</color>
-    <color name="surface_sunken">#F5F5F5</color>
-    <color name="border_subtle">#EBEBEB</color>
-    <color name="border_default">#C8C8C8</color>
-    <color name="icon_muted">#8A8A8A</color>
-    <color name="text_primary">#181818</color>
-    <color name="text_secondary">#6A6A6A</color>
+    <color name="bg">#FBF8F3</color>
+    <color name="surface_raised">#FFFFFF</color>
+    <color name="surface_sunken">#F2EDE5</color>
+    <color name="border_subtle">#E6DFD4</color>
+    <color name="border_default">#CBC1B2</color>
+    <color name="icon_muted">#8A8075</color>
+    <color name="text_primary">#1F1A15</color>
+    <color name="text_secondary">#685E54</color>
     <color name="on_accent">#FFFFFF</color>
 </resources>
-

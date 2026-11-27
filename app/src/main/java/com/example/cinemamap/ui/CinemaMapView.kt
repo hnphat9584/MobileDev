@@ -121,6 +121,7 @@ class CinemaMapView @JvmOverloads constructor(
 
     // --- Colours and paints (allocated once) ---------------------------------------------------
     private val colorBg = ContextCompat.getColor(context, R.color.bg)
+    private val colorRaised = ContextCompat.getColor(context, R.color.surface_raised)
     private val colorSunken = ContextCompat.getColor(context, R.color.surface_sunken)
     private val colorBorderSubtle = ContextCompat.getColor(context, R.color.border_subtle)
     private val colorTextSecondary = ContextCompat.getColor(context, R.color.text_secondary)
@@ -493,7 +494,7 @@ class CinemaMapView @JvmOverloads constructor(
 
     private fun drawMinimap(canvas: Canvas) {
         val radius = MINIMAP_RADIUS_DP * density
-        fillPaint.color = colorBg
+        fillPaint.color = colorRaised
         canvas.drawRoundRect(minimapRect, radius, radius, fillPaint)
 
         val inset = 8f * density
