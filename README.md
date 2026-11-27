@@ -1,23 +1,42 @@
 # Cinema Spatial Map
 
-Ứng dụng Android Native minh họa sơ đồ phòng chiếu tương tác cho bài thi giữa kỳ môn Phát triển phần mềm cho thiết bị di động. Toàn bộ 182 ghế được vẽ trên một `Custom View/Canvas`; không tạo View riêng cho từng ghế.
+Ứng dụng Android Native minh họa sơ đồ phòng chiếu tương tác cho bài thi giữa kỳ môn Phát triển phần mềm cho thiết bị di động. Toàn bộ 182 ghế được vẽ trên một `Custom View/Canvas` (`CinemaMapView`); không tạo View riêng cho từng ghế.
 
 ## Chức năng
 
-- 182 đối tượng: 75 ghế Standard, 75 ghế VIP và 32 ghế đôi.
-- Trạng thái trống, đang chọn, đã đặt và bị khóa được thể hiện bằng màu, viền và ký hiệu.
-- Pan một ngón tay có giới hạn biên.
-- Pinch-to-zoom liên tục quanh tâm hai ngón tay, có giới hạn tỷ lệ.
-- Hit-testing chính xác sau pan/zoom và có dung sai gần biên ghế.
-- Bộ lọc theo loại ghế hoặc trạng thái; đối tượng không phù hợp được làm mờ.
-- Legend có thể mở/đóng và chỉ chiếm một phần nhỏ vùng bản đồ.
-- Reset View có animation và không xóa bộ lọc hoặc danh sách lựa chọn.
-- Expandable Bottom Sheet hiển thị ghế đã chọn, tổng tiền, định vị ghế và xóa lựa chọn.
-- Lựa chọn và bộ lọc được giữ khi xoay màn hình bằng `SavedStateHandle`.
-- Ở chế độ ngang, rail công cụ nằm bên trái và Canvas mở ở toàn cảnh để luôn thấy
-  tương quan màn chiếu–ghế. Chạm ghế lần đầu để focus/zoom, chạm lần nữa để chọn;
-  danh sách ghế mở thành side panel bên phải khi cần.
-- Light và dark mode theo cài đặt hệ thống; màu Canvas dùng resource riêng cho từng theme.
+- 182 đối tượng: 75 ghế thường, 75 ghế VIP và 32 ghế đôi.
+- Trạng thái trống, đang chọn, đã đặt và bị khoá. Loại và trạng thái ghế được phân biệt bằng hình dạng và icon, không chỉ bằng màu:
+  - Ghế thường: ô vuông viền xám.
+  - Ghế VIP: viền đậm và icon vương miện.
+  - Ghế đôi: hình viên thuốc có vạch chia giữa.
+  - Đang chọn: tô màu nhấn và có dấu tick.
+  - Đã đặt: nền xám và dấu X.
+  - Bị khoá: viền đứt nét và ổ khoá.
+- Pan một ngón tay có giới hạn biên. Pinch-to-zoom quanh tâm hai ngón tay, có giới hạn tỷ lệ. Ngoài ra có nút phóng to, thu nhỏ và Reset View.
+- Hit-testing chính xác sau pan/zoom: ghế chứa điểm chạm luôn được ưu tiên.
+- Bộ lọc kết hợp: chọn nhiều loại ghế (Thường, VIP, Đôi) và công tắc "Còn trống".
+  - Ghế không khớp được làm mờ 30%.
+  - Dòng điều kiện đang lọc có nút "Xoá".
+  - Khi không có ghế nào khớp, sơ đồ hiện thông báo "Không có ghế phù hợp" kèm nút "Xoá bộ lọc".
+- Chú thích:
+  - Màn dọc có một hàng trạng thái rút gọn dưới sơ đồ.
+  - Nút (i) mở popover gồm hai nhóm: Loại ghế (kèm giá) và Trạng thái.
+- Reset View có animation lò xo và không xoá bộ lọc hay danh sách ghế đã chọn.
+- Bottom Sheet (màn dọc) hiển thị ghế đã chọn, tổng tiền, định vị và xoá từng ghế.
+  - Khi thu gọn: cao 120dp.
+  - Khi mở rộng: tối đa 60% màn hình, nên không bao giờ che kín sơ đồ.
+- Lựa chọn và bộ lọc được giữ khi xoay màn hình bằng `SavedStateHandle`. Trạng thái mở/đóng của sheet và inspector cũng được giữ.
+- Màn ngang dùng inspector nổi bên phải thay cho Bottom Sheet.
+  - Inspector cách mép 16dp, bo góc 28dp, rộng 320dp.
+  - Khi thu gọn, inspector thành một viên thuốc "N ghế · tổng tiền".
+  - Lý do: màn ngang thấp, nên Bottom Sheet sẽ che gần hết sơ đồ. Panel bên phải giữ sơ đồ luôn nhìn thấy, và hai bề mặt dùng chung một nguồn state.
+  - Khi mở ở toàn cảnh, ghế còn nhỏ hơn 28dp. Lúc đó chạm lần đầu sẽ phóng tới ghế, chạm lần nữa mới chọn.
+- Light và dark mode theo cài đặt hệ thống. Mọi màu lấy từ token theo vai trò.
+- TalkBack đọc từng ghế qua `ExploreByTouchHelper`: mã ghế, loại, trạng thái, giá, đang chọn hay không.
+
+### Dữ liệu mẫu
+
+Khu ghế đôi được đặt là đã bán hết (đã đặt hoặc bị khoá). Vì vậy khi chọn bộ lọc "Đôi" và bật "Còn trống", sơ đồ không còn ghế nào khớp, và thông báo "Không có ghế phù hợp" sẽ hiện ra để có thể minh hoạ trong video. Kiểm thử `CinemaLayoutGeneratorTest` và `MainActivityUiTest` khẳng định tổ hợp này ra 0 ghế.
 
 ## Yêu cầu môi trường Windows
 
@@ -47,17 +66,31 @@ APK debug được tạo tại `app/build/outputs/apk/debug/app-debug.apk`.
 
 ```text
 app/src/main/java/com/example/cinemamap/
-├── MainActivity.kt                 Điều phối UI, bộ lọc và Bottom Sheet
+├── MainActivity.kt                 Điều phối UI: bộ lọc, sheet/inspector, chú thích
 ├── model/
-│   ├── CinemaModels.kt             Model, trạng thái, loại ghế và bộ lọc
+│   ├── CinemaModels.kt             Model, trạng thái, loại ghế và bộ lọc kết hợp
 │   ├── CinemaLayoutGenerator.kt    Sinh mock data và hình học 182 ghế
-│   └── CoordinateMath.kt           Phép đổi tọa độ và focal zoom thuần
+│   ├── CoordinateMath.kt           Phép đổi tọa độ và focal zoom thuần
+│   ├── SeatHitTester.kt            Hit-test thuần trong world coordinates
+│   ├── SeatGuidance.kt             Gợi ý cặp ghế liền nhau
+│   └── PriceFormat.kt              Định dạng giá "90.000 đ"
 └── ui/
-    ├── CinemaViewModel.kt          Nguồn trạng thái thống nhất
-    └── CinemaMapView.kt            Vẽ Canvas và xử lý gesture/hit-testing
+    ├── CinemaViewModel.kt          Nguồn trạng thái thống nhất (StateFlow + SavedStateHandle)
+    ├── CinemaMapView.kt            Canvas, gesture, hit-testing, motion, TalkBack
+    ├── SeatRenderer.kt             Vẽ ghế dùng chung cho sơ đồ, chú thích và danh sách
+    ├── LucidePaths.kt              Path data icon Lucide dùng trong Canvas
+    ├── SeatLegendView.kt           Chú thích (hàng rút gọn và popover)
+    ├── SeatSwatchView.kt           Mẫu ghế nhỏ trong danh sách đã chọn
+    └── SelectionPresentation.kt    Dữ liệu hiển thị của sheet/inspector
 ```
 
-`CinemaViewModel` là nguồn dữ liệu thống nhất cho lựa chọn và bộ lọc. `CinemaMapView` chỉ nhận state để vẽ và phát sự kiện ghế được chạm. Bottom Sheet đọc cùng state, vì vậy thao tác từ Canvas và Bottom Sheet được đồng bộ hai chiều.
+`CinemaViewModel` là nguồn dữ liệu thống nhất cho lựa chọn và bộ lọc. `CinemaMapView` chỉ nhận state để vẽ và phát sự kiện ghế được chạm. Bottom Sheet (dọc) và inspector (ngang) đọc cùng state, vì vậy thao tác từ Canvas và từ danh sách được đồng bộ hai chiều.
+
+Giao diện dùng token trong `res/values/colors.xml`, `dimens.xml` và `styles.xml`. Nguyên tắc thiết kế nằm trong `design-system/themes/quiet-canvas-android.md`:
+
+- 90% màu trung tính và một màu nhấn.
+- Lưới 4dp, bo góc theo cỡ thành phần.
+- Font Geist, icon Lucide.
 
 ## Tổ chức dữ liệu
 
@@ -85,33 +118,60 @@ newScale     = clamp(oldScale × scaleFactor, minScale, maxScale)
 newOffset    = focus - worldAtFocus × newScale
 ```
 
-Công thức giữ nguyên điểm world nằm dưới tâm hai ngón tay trước và sau khi zoom.
+Công thức giữ nguyên điểm world nằm dưới tâm hai ngón tay trước và sau khi zoom. Nút phóng to/thu nhỏ dùng cùng công thức, với tâm là giữa vùng sơ đồ đang nhìn thấy.
+
+Pan bị giới hạn trong vùng nhìn thấy. Vùng này là kích thước view trừ phần bị sheet hoặc inspector che (`setViewportInsets`), nên sơ đồ không thể bị kéo ra khỏi màn hình.
 
 ## Hit-testing
 
-Điểm chạm được đổi từ screen coordinates về world coordinates trước khi so sánh với `WorldRect` của ghế. Dung sai chạm được quy đổi theo tỷ lệ:
+Điểm chạm được đổi từ screen coordinates về world coordinates rồi đưa vào `SeatHitTester`:
+
+1. Nếu có ghế chứa điểm chạm, chọn ghế đó (không dùng dung sai). Vì vậy chạm sát mép một ghế không bao giờ chọn nhầm ghế bên cạnh.
+2. Nếu điểm chạm rơi vào khe giữa các ghế, chọn ghế gần nhất. Dung sai được giới hạn tối đa bằng nửa khe giữa hai ghế:
 
 ```text
-worldTolerance = touchTolerancePx / scale
+worldTolerance = min(touchSlopPx / scale, SEAT_GAP / 2)
 ```
 
-Vì sơ đồ chỉ có 182 đối tượng, duyệt tuyến tính từ cuối danh sách vẫn phản hồi nhanh và tránh độ phức tạp không cần thiết của spatial index.
+Ghế được chọn ở `onSingleTapUp` và tắt nhận diện double-tap. Nhờ vậy hai lần chạm nhanh lên hai ghế liền nhau đều được ghi nhận.
+
+Vì sơ đồ chỉ có 182 đối tượng, duyệt tuyến tính vẫn phản hồi nhanh và tránh độ phức tạp không cần thiết của spatial index.
+
+## Quy tắc lọc
+
+```text
+ghế khớp = (tập loại rỗng HOẶC loại ghế ∈ tập loại) VÀ (không bật "Còn trống" HOẶC ghế đang trống)
+```
+
+- Các loại ghế được chọn kết hợp với nhau bằng HOẶC. Ví dụ chọn "Thường" và "VIP" sẽ hiện cả hai loại.
+- Công tắc "Còn trống" kết hợp với phần loại ghế bằng VÀ.
+- Lọc không xoá lựa chọn. Ghế đã chọn nhưng không khớp bộ lọc vẫn nằm trong danh sách và được làm mờ.
+- "Xoá" ở dòng điều kiện lọc, hoặc "Xoá bộ lọc" ở thông báo không có kết quả, sẽ đưa bộ lọc về rỗng.
 
 ## Quản lý trạng thái
 
 - `StateFlow<CinemaUiState>` cung cấp state cho Activity.
-- `SavedStateHandle` giữ `selectedIds` và `SeatFilter` qua configuration change/process recreation.
+- `SavedStateHandle` giữ `selectedIds`, tập loại ghế đang lọc và `availableOnly` qua configuration change và process recreation.
+- Trạng thái mở/thu gọn của sheet và inspector được lưu trong `onSaveInstanceState`.
 - Transform của Canvas là view state cục bộ và được tính lại theo viewport khi xoay màn hình.
-- Reset View chỉ thay đổi transform, không xóa lựa chọn hoặc bộ lọc.
-- Ghế không phù hợp bộ lọc được làm mờ; lựa chọn vẫn tồn tại và Bottom Sheet cho biết số ghế phù hợp.
+- Layout dọc và ngang dùng id khác nhau khi loại view khác nhau. Trước đây hai layout dùng chung id cho `HorizontalScrollView` và `FrameLayout`, gây crash `ClassCastException` khi xoay từ ngang sang dọc.
+- Reset View chỉ thay đổi transform, không xoá lựa chọn hoặc bộ lọc.
 
 ## Tối ưu hiệu năng
 
-- Tái sử dụng `Paint`, `RectF` và `ValueAnimator`.
-- Không tạo model ghế trong `onDraw()`.
-- Chỉ gọi `invalidate()` khi transform hoặc state hiển thị thay đổi.
-- Lưu hình học world của từng ghế thay vì tính lại mỗi frame.
-- Giới hạn pan/zoom để tránh transform không hợp lệ.
+- Không cấp phát object trong `onDraw()`:
+  - `Paint`, `Path`, `RectF`, `Matrix`, `Typeface` và các animator được tạo một lần.
+  - Path icon Lucide được parse một lần bằng `PathParser` rồi scale sẵn.
+  - Lint không báo `DrawAllocation`.
+- Không gọi `VectorDrawable.draw` cho từng ghế; mọi ghế vẽ bằng `SeatRenderer` với path dựng sẵn.
+- Chuỗi trong Canvas ("Màn hình", "Khu VIP", "Khu ghế đôi") đọc từ `strings.xml` một lần khi khởi tạo.
+- Chỉ gọi `invalidate()` khi transform, state hoặc animation thay đổi.
+- Hình học world của từng ghế được lưu sẵn thay vì tính lại mỗi frame.
+- Pan/zoom bị giới hạn để tránh transform không hợp lệ.
+- Animation:
+  - Camera (reset, zoom, định vị ghế) dùng `SpringAnimation` không nảy và bị huỷ ngay khi người dùng chạm.
+  - Lọc mờ dần trong 180ms, chọn/bỏ chọn crossfade 120ms, ghế đang chạm thu về 0.94.
+  - Tất cả bị bỏ qua khi hệ thống tắt animation (`areAnimatorsEnabled()`).
 
 ## Kiểm thử
 
@@ -123,16 +183,21 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1
 
 Quality gate kiểm tra:
 
-- `worldToScreen()` và `screenToWorld()` là hai phép nghịch đảo.
-- World coordinate dưới focal point không đổi sau zoom.
-- Mock data có đúng 182 ID duy nhất.
-- Có đủ các loại ghế và trạng thái gốc.
-- Hình học ghế nằm trong giới hạn world.
+- `worldToScreen()` và `screenToWorld()` là hai phép nghịch đảo; world coordinate dưới focal point không đổi sau zoom.
+- Hit-test:
+  - Chạm sát mép phải/dưới vẫn chọn đúng ghế đó.
+  - Chạm vào khe chọn ghế gần nhất; chạm vào lối đi không chọn ghế nào.
+  - Đúng sau nhiều cặp pan/zoom.
+- Hai lần chạm nhanh lên hai ghế liền nhau chọn đủ cả hai (Robolectric).
+- Mock data có đúng 182 ID duy nhất, đủ loại ghế và trạng thái, hình học nằm trong world.
+- Logic lọc kết hợp và tổ hợp "Đôi + Còn trống" ra 0 ghế.
 - Lựa chọn và bộ lọc khôi phục từ `SavedStateHandle`.
-- UI behavior bằng Espresso/Robolectric.
-- Screenshot regression dọc và ngang bằng Roborazzi.
-- Chế độ ngang mở ở toàn cảnh không cần pan; focus ghế tăng kích thước ghế lên ít
-  nhất 32dp rồi mới bật lựa chọn chính xác.
+- Xoay:
+  - Dọc → ngang và ngang → dọc → ngang không crash.
+  - Giữ ghế đã chọn, bộ lọc và trạng thái sheet/inspector.
+- Reset View về toàn cảnh mà không xoá bộ lọc hay lựa chọn.
+- Sheet mở rộng tối đa 60% chiều cao.
+- Screenshot regression dọc, ngang, sáng/tối, sheet mở và thông báo không có kết quả (Roborazzi).
 - Android lint, JaCoCo coverage và APK assembly.
 
 Xem chiến lược và các lệnh chi tiết tại `docs/testing.md`. Skill kiểm chứng riêng của dự án nằm tại `.agents/skills/android-midterm-quality`.
@@ -141,18 +206,20 @@ Checklist kiểm thử thủ công:
 
 - [ ] Pan theo mọi hướng và không kéo sơ đồ hoàn toàn ra khỏi viewport.
 - [ ] Zoom tại giữa và bốn góc màn hình.
-- [ ] Chọn đúng ghế sau nhiều lần pan/zoom.
-- [ ] Chạm ghế đã đặt/khóa không làm thay đổi lựa chọn.
-- [ ] Bộ lọc không xóa lựa chọn và có thể trở về “Tất cả”.
-- [ ] Reset View không xóa bộ lọc hoặc lựa chọn.
-- [ ] Xóa ghế từ Bottom Sheet cập nhật Canvas ngay.
-- [ ] Chạm mục trong Bottom Sheet định vị đúng ghế.
-- [ ] Xoay dọc/ngang không làm mất lựa chọn hoặc bộ lọc.
-- [ ] Kiểm tra text scale lớn và màn hình kích thước nhỏ.
+- [ ] Chọn đúng ghế sau nhiều lần pan/zoom, kể cả chạm sát mép ghế.
+- [ ] Chạm ghế đã đặt/khoá không làm thay đổi lựa chọn.
+- [ ] Bộ lọc không xoá lựa chọn; "Đôi + Còn trống" hiện "Không có ghế phù hợp".
+- [ ] Reset View không xoá bộ lọc hoặc lựa chọn.
+- [ ] Xoá ghế từ sheet/inspector cập nhật Canvas ngay.
+- [ ] Chạm mục trong danh sách định vị đúng ghế (có vòng sáng).
+- [ ] Xoay dọc/ngang nhiều lần không làm mất lựa chọn hoặc bộ lọc.
+- [ ] Kiểm tra text scale lớn, dark mode và TalkBack.
 
 ## Video minh họa
 
-Cập nhật đường dẫn video 1–5 phút trước khi nộp. Video cần thể hiện: pan, pinch-to-zoom, chọn/bỏ chọn, bộ lọc, Bottom Sheet, đồng bộ hai chiều, Reset View và giữ trạng thái khi xoay màn hình.
+Cập nhật đường dẫn video 1–5 phút trước khi nộp. Video cần thể hiện: pan, pinch-to-zoom, chọn/bỏ chọn, bộ lọc (kể cả "Đôi + Còn trống" ra không có kết quả), Bottom Sheet, đồng bộ hai chiều, Reset View và giữ trạng thái khi xoay màn hình.
+
+Link video:
 
 ## Nhật ký sử dụng AI Agent
 
@@ -162,21 +229,17 @@ Cập nhật đường dẫn video 1–5 phút trước khi nộp. Video cần t
 | OpenAI Codex | Đề xuất kiến trúc | Custom View/Canvas, ViewModel/StateFlow, world coordinates và Bottom Sheet | Tách model, state và renderer thành các package riêng |
 | OpenAI Codex | Sinh và chỉnh sửa mã nguồn | Canvas, gesture, hit-testing, filter, Bottom Sheet và state restoration | Build bằng Android SDK trên Windows; sửa compileSdk và dependency theo kết quả build |
 | OpenAI Codex | Viết kiểm thử | Kiểm thử phép đổi tọa độ, focal zoom và mock data | Chạy `testDebugUnitTest`; tất cả kiểm thử phải pass trước khi nộp |
+| OpenAI Codex | Giao diện bước 1–4 | `SeatRenderer`, lớp nền phòng chiếu, legend theo hướng màn hình, chip lọc + thông báo không có kết quả | |
+| Claude (Claude Code) | Sửa lỗi theo `REVIEW_2.md` và hoàn thiện giao diện theo spec, làm song song với Codex | Sửa crash xoay ngang→dọc; hit-test ưu tiên ghế chứa điểm chạm; giữ hai lần chạm nhanh; bộ lọc kết hợp + "Còn trống"; giao diện tối giản (token, Geist, Lucide, sheet/inspector, nút zoom, popover chú thích); motion; TalkBack; cập nhật kiểm thử, README và `THIRD_PARTY_NOTICES.md`. File chính: `CinemaMapView.kt`, `SeatRenderer.kt`, `SeatHitTester.kt`, `MainActivity.kt`, `CinemaModels.kt`, `CinemaViewModel.kt`, layout dọc/ngang, `res/values/*` | |
 
 ### Hạn chế của kết quả AI và cách xử lý
 
 - Mã sinh tự động có thể đúng về biên dịch nhưng chưa phản ánh đầy đủ cảm giác gesture trên mọi thiết bị. Cần kiểm thử trên emulator và ít nhất một thiết bị thật nếu có.
 - Màu sắc và kích thước vùng chạm cần được kiểm tra trực quan ở chế độ sáng/tối và các mật độ màn hình khác nhau.
+- Phần giao diện do Claude làm mới chỉ được kiểm tra trên emulator Pixel 7 (API 35) và bằng Robolectric, chưa kiểm tra trên thiết bị thật, TalkBack thật hay cỡ chữ lớn.
+- Dữ liệu ghế đôi được chủ ý đặt là đã bán hết để minh hoạ thông báo không có kết quả. Vì vậy không thể chọn ghế đôi trong bản demo.
 - Sinh viên chịu trách nhiệm hiểu công thức transform, luồng trạng thái và từng phần mã được nộp.
 
-## Kế hoạch commit đề xuất
+## Tài nguyên bên thứ ba
 
-Không dồn toàn bộ bài vào một commit. Tạo các commit theo tiến độ thực tế, ví dụ:
-
-1. `Initialize Android project and cinema data model`
-2. `Render 182-seat cinema layout on custom canvas`
-3. `Implement bounded pan zoom and transformed hit testing`
-4. `Add filters legend and animated reset view`
-5. `Synchronize selection with expandable bottom sheet`
-6. `Preserve state and add coordinate tests`
-7. `Complete documentation and submission assets`
+Xem `THIRD_PARTY_NOTICES.md`: Material Components và AndroidX (Apache 2.0), font Geist (SIL OFL 1.1), icon Lucide (ISC, một phần MIT từ Feather). Không dùng font hay icon của Apple.

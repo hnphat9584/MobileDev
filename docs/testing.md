@@ -51,24 +51,28 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
 
 - World-to-screen and screen-to-world remain inverse operations.
 - Focal zoom keeps the same world point under the two-finger focus.
+- Hit-testing (`SeatHitTesterTest`):
+  - A point inside a seat always selects that seat, even next to its right or bottom edge.
+  - A point in a gap selects the nearest seat, within half the seat gap.
+  - Aisles select nothing.
+  - The same holds after pan/zoom round trips.
+- Two quick taps on neighbouring seats both register (no double-tap merge).
 - Seat IDs remain unique and all geometry remains inside world bounds.
+- Combined filter: seat types are ORed, "Còn trống" is ANDed. The sold-out couple zone makes "Đôi + Còn trống" a zero-result filter that shows the no-result state.
 - Selection and filters restore from `SavedStateHandle`.
-- Compact legend uses an integrated 48dp edge handle without a detached floating button.
-- Legend can collapse to a 48dp edge control, auto-collapses for map transforms, and
-  preserves its expanded state across activity recreation.
-- Filter state survives activity recreation.
-- Portrait and landscape golden screenshots remain intentional.
-- Portrait-to-landscape recreation keeps selection and filter state without a view-state
-  class mismatch or process crash.
-- Light and dark theme goldens verify both the XML surfaces and custom Canvas palette.
-- The contextual `Toàn cảnh` action is hidden at the default transform, appears after
-  pan/zoom/focus, and hides again after reset without clearing filters or selection.
-- The default filter trigger reads `Loại ghế`; landscape quick chips expose explicit seat
-  types and restore their checked state after recreation.
-- Landscape starts with the whole room visible and no required pan, has no persistent
-  left tool rail, then focuses a seat to at least 32dp before selection; its integrated
-  right-side ticket panel handle toggles independently and preserves the shared state.
-- Lint reports zero errors and the debug APK builds successfully.
+- Clearing the filter keeps the selection.
+- Rotation does not crash and keeps selection, filter and the sheet/inspector state:
+  - portrait to landscape;
+  - landscape to portrait to landscape.
+- Layouts never reuse an id for different view classes between orientations.
+- Reset View is disabled at the default transform. It becomes enabled after zoom/pan/focus and returns to the overview without clearing filters or selection.
+- The portrait sheet expands to at most 60% of the screen height and restores its expanded state.
+- Landscape:
+  - It starts with the whole room visible and no required pan.
+  - It focuses a seat to at least 32dp before selection.
+  - Its floating inspector opens from, and collapses into, the "N ghế · total" pill.
+- Portrait, landscape, light/dark, expanded-sheet and no-result goldens remain intentional.
+- Lint reports zero errors and no `DrawAllocation`; the debug APK builds successfully.
 
 ## Evidence policy
 
