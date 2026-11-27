@@ -1,9 +1,10 @@
 package com.example.cinemamap
 
+import android.content.res.Configuration
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
@@ -13,7 +14,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import com.example.cinemamap.model.Seat
 import com.example.cinemamap.model.SeatFilter
 import com.example.cinemamap.model.SeatGuidance
@@ -41,16 +47,65 @@ class MainActivity : AppCompatActivity() {
     private lateinit var suggestPairButton: MaterialButton
     private var coachmarkCard: View? = null
     private var bottomSheetBehavior: BottomSheetBehavior<LinearLayout>? = null
+    private var usesLandscapeLayout = false
 
     private val currencyFormatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("vi-VN"))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
+        configureSystemBars()
         bindViews()
         configureActions()
         observeState()
+    }
+
+    private fun configureSystemBars() {
+        val root = findViewById<View>(R.id.root)
+        val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
+        val rootPaddingLeft = root.paddingLeft
+        val rootPaddingTop = root.paddingTop
+        val rootPaddingRight = root.paddingRight
+        val rootPaddingBottom = root.paddingBottom
+        val toolbarHeight = toolbar?.layoutParams?.height ?: 0
+        val toolbarPaddingTop = toolbar?.paddingTop ?: 0
+
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val safeInsets = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout(),
+            )
+            if (toolbar != null) {
+                root.updatePadding(
+                    left = rootPaddingLeft + safeInsets.left,
+                    top = rootPaddingTop,
+                    right = rootPaddingRight + safeInsets.right,
+                    bottom = rootPaddingBottom + safeInsets.bottom,
+                )
+                toolbar.updatePadding(top = toolbarPaddingTop + safeInsets.top)
+                toolbar.updateLayoutParams {
+                    height = toolbarHeight + safeInsets.top
+                }
+            } else {
+                root.updatePadding(
+                    left = rootPaddingLeft + safeInsets.left,
+                    top = rootPaddingTop + safeInsets.top,
+                    right = rootPaddingRight + safeInsets.right,
+                    bottom = rootPaddingBottom + safeInsets.bottom,
+                )
+            }
+
+            val isNightMode = resources.configuration.uiMode and
+                Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            WindowCompat.getInsetsController(window, root).apply {
+                isAppearanceLightStatusBars = toolbar == null && !isNightMode
+                isAppearanceLightNavigationBars = !isNightMode
+            }
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
     }
 
     private fun bindViews() {
@@ -61,7 +116,7 @@ class MainActivity : AppCompatActivity() {
         selectionList = findViewById(R.id.selectionList)
         suggestPairButton = findViewById(R.id.suggestPairButton)
         coachmarkCard = findViewById(R.id.coachmarkCard)
-        val usesLandscapeLayout = findViewById<View>(R.id.landscapeRail) != null
+        usesLandscapeLayout = findViewById<View>(R.id.landscapeRail) != null
         if (!usesLandscapeLayout) {
             val bottomSheet = findViewById<LinearLayout>(R.id.bottomSheet)
             bottomSheetBehavior = BottomSheetBehavior.from(bottomSheet)
@@ -184,7 +239,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderState(state: CinemaUiState) {
         cinemaMap.submitState(state.seats, state.selectedIds, state.filter)
-        filterButton.text = getString(R.string.filter_active, state.filter.label)
+        filterButton.text = if (usesLandscapeLayout) {
+            getString(R.string.filter_active_short, state.filter.label)
+        } else {
+            getString(R.string.filter_active, state.filter.label)
+        }
 
         val selectedSeats = state.seats
             .filter { it.id in state.selectedIds }
@@ -225,12 +284,6 @@ class MainActivity : AppCompatActivity() {
     private fun renderSelectionRows(selectedSeats: List<Seat>, filter: SeatFilter) {
         selectionList.removeAllViews()
         if (selectedSeats.isEmpty()) {
-            selectionList.addView(TextView(this).apply {
-                text = getString(R.string.selection_empty_list)
-                setTextColor(getColor(R.color.on_surface))
-                textSize = 16f
-                setPadding(0, dp(16), 0, dp(16))
-            })
             return
         }
 
@@ -245,6 +298,14 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(58)
             alpha = if (matchesFilter) 1f else 0.55f
+            setPadding(dp(4), dp(4), 0, dp(4))
+            val selectableBackground = TypedValue()
+            theme.resolveAttribute(
+                android.R.attr.selectableItemBackground,
+                selectableBackground,
+                true,
+            )
+            setBackgroundResource(selectableBackground.resourceId)
             contentDescription = getString(
                 R.string.seat_description,
                 seat.id,
@@ -271,10 +332,19 @@ class MainActivity : AppCompatActivity() {
             textSize = 15f
         })
 
-        row.addView(Button(this).apply {
+        row.addView(MaterialButton(
+            this,
+            null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle,
+        ).apply {
             text = getString(R.string.remove)
+            minWidth = 0
             minimumWidth = dp(64)
             minHeight = dp(48)
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = dp(12)
+            setTextColor(getColor(R.color.primary))
             contentDescription = getString(R.string.remove_seat_description, seat.id)
             setOnClickListener { viewModel.removeSeat(seat.id) }
         })
