@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    No-result message: a single raised surface (white on the warm page) with a clearer 1px
+    border_default outline and 20dp corners. One level only, nothing nested inside it.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/surface_raised" />
+    <stroke
+        android:width="@dimen/stroke_hairline"
+        android:color="@color/border_default" />
+    <corners android:radius="@dimen/radius_lg" />
+</shape>

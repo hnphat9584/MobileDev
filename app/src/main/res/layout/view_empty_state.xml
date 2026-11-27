@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No-result state: icon + one line + text action. Deliberately not a card. -->
+<!-- No-result state: icon + one line + text action on one raised surface (no nested cards). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/emptyState"
@@ -8,11 +8,12 @@
     android:layout_gravity="center"
     android:accessibilityLiveRegion="polite"
     android:gravity="center_horizontal"
-    android:background="@color/bg"
+    android:background="@drawable/bg_empty_state"
+    android:elevation="@dimen/elevation_level_1"
     android:orientation="vertical"
     android:paddingHorizontal="@dimen/space_6"
-    android:paddingTop="@dimen/space_4"
-    android:paddingBottom="@dimen/space_2"
+    android:paddingTop="@dimen/space_6"
+    android:paddingBottom="@dimen/space_3"
     android:visibility="gone">
 
     <ImageView
@@ -20,7 +21,7 @@
         android:layout_height="@dimen/icon_box"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_lucide_armchair"
-        app:tint="@color/icon_muted" />
+        app:tint="@color/text_secondary" />
 
     <TextView
         android:id="@+id/emptyStateText"

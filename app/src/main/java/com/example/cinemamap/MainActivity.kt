@@ -79,6 +79,7 @@ class MainActivity : AppCompatActivity() {
     private var systemTopInset = 0
     private var sheetSlideOffset = 0f
     private var mapTransformed = false
+    private var mapCoveredBottom = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -114,6 +115,7 @@ class MainActivity : AppCompatActivity() {
         selectionPanelContainer = findViewById(R.id.selectionPanelContainer)
         legendStrip = findViewById(R.id.legendStrip)
 
+        emptyState.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> positionEmptyState() }
         findViewById<View>(R.id.bottomSheet)?.let(::configureBottomSheet)
         if (selectionPanelContainer != null) {
             setSelectionPanelExpanded(selectionPanelExpanded, animate = false)
@@ -178,7 +180,10 @@ class MainActivity : AppCompatActivity() {
             // legend band that floats just above it.
             val peek = resources.getDimensionPixelSize(R.dimen.sheet_peek_height)
             val overlay = findViewById<View>(R.id.mapOverlay)
-            cinemaMap.setViewportInsets(0, peek + sheetBottomInset + overlay.height)
+            val coveredBottom = peek + sheetBottomInset + overlay.height
+            cinemaMap.setViewportInsets(0, coveredBottom)
+            mapCoveredBottom = coveredBottom
+            positionEmptyState()
             sheet.post { pinFooter(sheet, footer) }
         }
         behavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
@@ -233,6 +238,20 @@ class MainActivity : AppCompatActivity() {
         } else {
             View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
+    }
+
+    /**
+     * Centres the no-result message in the part of the map that is actually visible (above the
+     * collapsed sheet), but never lets it slide above the top of the map.
+     */
+    private fun positionEmptyState() {
+        val container = emptyState.parent as? View ?: return
+        if (container.height == 0 || emptyState.height == 0) return
+        val visibleCenter = (container.height - mapCoveredBottom) / 2f
+        val minTop = resources.getDimension(R.dimen.space_2)
+        val naturalTop = (container.height - emptyState.height) / 2f
+        val targetTop = (visibleCenter - emptyState.height / 2f).coerceAtLeast(minTop)
+        emptyState.translationY = targetTop - naturalTop
     }
 
     private fun pinFooter(sheet: View, footer: View) {
