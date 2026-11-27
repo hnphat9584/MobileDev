@@ -9,6 +9,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.Visibility.GONE
+import androidx.test.espresso.matcher.ViewMatchers.Visibility.INVISIBLE
 import androidx.test.espresso.matcher.ViewMatchers.isChecked
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isEnabled
@@ -62,7 +63,7 @@ class MainActivityUiTest {
         onView(withId(R.id.seatTypeGroup)).check(matches(isDisplayed()))
         onView(withId(R.id.availableOnlySwitch)).check(matches(isNotChecked()))
         onView(withId(R.id.legendStrip)).check(matches(isDisplayed()))
-        onView(withId(R.id.activeFilterRow)).check(matches(withEffectiveVisibility(GONE)))
+        onView(withId(R.id.activeFilterRow)).check(matches(withEffectiveVisibility(INVISIBLE)))
         onView(withId(R.id.resetButton)).check(matches(isNotEnabled()))
         onView(withId(R.id.selectionSummary)).check(matches(withText("Chưa chọn ghế")))
     }
@@ -94,7 +95,7 @@ class MainActivityUiTest {
 
         onView(withId(R.id.clearFilterAction)).perform(click())
 
-        onView(withId(R.id.activeFilterRow)).check(matches(withEffectiveVisibility(GONE)))
+        onView(withId(R.id.activeFilterRow)).check(matches(withEffectiveVisibility(INVISIBLE)))
         onView(withId(R.id.filterVipButton)).check(matches(isNotChecked()))
         onView(withId(R.id.selectionSummary)).check(matches(withText("2 ghế")))
     }
@@ -135,6 +136,17 @@ class MainActivityUiTest {
         onView(withId(R.id.resetButton)).check(matches(isNotEnabled()))
         onView(withId(R.id.filterVipButton)).check(matches(isChecked()))
         onView(withId(R.id.selectionSummary)).check(matches(withText("2 ghế")))
+    }
+
+    @Test
+    fun `portrait filter changes preserve the current map transform`() {
+        assertFilterChangesPreserveTransform()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
+    fun `landscape filter changes preserve the current map transform`() {
+        assertFilterChangesPreserveTransform()
     }
 
     @Test
@@ -278,6 +290,44 @@ class MainActivityUiTest {
         shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
     }
 
+    private fun assertFilterChangesPreserveTransform() {
+        lateinit var expected: Triple<Float, Float, Float>
+        scenario.onActivity { activity ->
+            val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
+            assertTrue("The first layout must start at the default transform", map.isAtDefaultTransform)
+            map.focusOnSeat("M5")
+        }
+        idle()
+        scenario.onActivity { activity ->
+            val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
+            assertFalse(map.isAtDefaultTransform)
+            expected = map.debugTransform
+        }
+        onView(withId(R.id.resetButton)).check(matches(isEnabled()))
+
+        onView(withId(R.id.filterVipButton)).perform(click())
+        idle()
+        assertTransformEquals(expected)
+
+        onView(withId(R.id.filterVipButton)).perform(click())
+        idle()
+        assertTransformEquals(expected)
+
+        onView(withId(R.id.availableOnlySwitch)).perform(click())
+        idle()
+        assertTransformEquals(expected)
+        onView(withId(R.id.resetButton)).check(matches(isEnabled()))
+    }
+
+    private fun assertTransformEquals(expected: Triple<Float, Float, Float>) {
+        scenario.onActivity { activity ->
+            val actual = activity.findViewById<CinemaMapView>(R.id.cinemaMap).debugTransform
+            assertEquals(expected.first, actual.first, TRANSFORM_TOLERANCE_PX)
+            assertEquals(expected.second, actual.second, TRANSFORM_TOLERANCE_PX)
+            assertEquals(expected.third, actual.third, TRANSFORM_TOLERANCE_PX)
+        }
+    }
+
     private fun tap(view: View, point: Point2, downTime: Long) {
         val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, point.x, point.y, 0)
         val up = MotionEvent.obtain(downTime, downTime + 40L, MotionEvent.ACTION_UP, point.x, point.y, 0)
@@ -285,5 +335,9 @@ class MainActivityUiTest {
         view.dispatchTouchEvent(up)
         down.recycle()
         up.recycle()
+    }
+
+    private companion object {
+        const val TRANSFORM_TOLERANCE_PX = 0.5f
     }
 }

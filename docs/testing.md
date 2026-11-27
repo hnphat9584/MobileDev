@@ -61,6 +61,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
 - Combined filter: seat types are ORed, "Còn trống" is ANDed. The sold-out couple zone makes "Đôi + Còn trống" a zero-result filter that shows the no-result state.
 - Selection and filters restore from `SavedStateHandle`.
 - Clearing the filter keeps the selection.
+- Applying, removing, or combining filters never changes the current map transform in portrait or
+  landscape; a user inspecting the couple-seat zone remains at the same zoom and pan position.
 - Rotation does not crash and keeps selection, filter and the sheet/inspector state:
   - portrait to landscape;
   - landscape to portrait to landscape.

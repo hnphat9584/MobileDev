@@ -324,6 +324,8 @@ class CinemaMapView @JvmOverloads constructor(
     fun setViewportInsets(right: Int, bottom: Int) {
         if (insetRight == right.toFloat() && insetBottom == bottom.toFloat()) return
         val wasAtDefault = !transformInitialized || isAtDefaultTransform
+        val worldCenterX = (visibleWidth / 2f - offsetX) / scale
+        val worldCenterY = (visibleHeight / 2f - offsetY) / scale
         insetRight = right.toFloat()
         insetBottom = bottom.toFloat()
         if (width > 0 && height > 0) {
@@ -332,6 +334,9 @@ class CinemaMapView @JvmOverloads constructor(
                 scale = defaultScale
                 offsetX = defaultOffsetX
                 offsetY = defaultOffsetY
+            } else {
+                offsetX = visibleWidth / 2f - worldCenterX * scale
+                offsetY = visibleHeight / 2f - worldCenterY * scale
             }
             onTransformChanged(force = true)
         }
@@ -373,6 +378,9 @@ class CinemaMapView @JvmOverloads constructor(
             abs(offsetX - defaultOffsetX) < OFFSET_EPSILON &&
             abs(offsetY - defaultOffsetY) < OFFSET_EPSILON
 
+    internal val debugTransform: Triple<Float, Float, Float>
+        get() = Triple(scale, offsetX, offsetY)
+
     /** Screen position of a world point inside a seat; used by UI tests to tap real seats. */
     internal fun screenPointInSeat(seatId: String, fractionX: Float, fractionY: Float): Point2? {
         val bounds = seats.firstOrNull { it.id == seatId }?.bounds ?: return null
@@ -390,10 +398,20 @@ class CinemaMapView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        val wasAtDefault = !transformInitialized || isAtDefaultTransform
+        val oldVisibleWidth = (oldw - insetRight).coerceAtLeast(1f)
+        val oldVisibleHeight = (oldh - insetBottom).coerceAtLeast(1f)
+        val worldCenterX = (oldVisibleWidth / 2f - offsetX) / scale
+        val worldCenterY = (oldVisibleHeight / 2f - offsetY) / scale
         calculateDefaultTransform(w, h)
-        scale = defaultScale
-        offsetX = defaultOffsetX
-        offsetY = defaultOffsetY
+        if (wasAtDefault) {
+            scale = defaultScale
+            offsetX = defaultOffsetX
+            offsetY = defaultOffsetY
+        } else {
+            offsetX = visibleWidth / 2f - worldCenterX * scale
+            offsetY = visibleHeight / 2f - worldCenterY * scale
+        }
         transformInitialized = true
         updateMinimapBounds()
         onTransformChanged(force = true)

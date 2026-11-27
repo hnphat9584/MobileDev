@@ -499,7 +499,7 @@ class MainActivity : AppCompatActivity() {
         renderingFilter = false
         syncSegmentStrokes()
 
-        activeFilterRow.isVisible = filter.isActive
+        activeFilterRow.visibility = if (filter.isActive) View.VISIBLE else View.INVISIBLE
         if (filter.isActive) {
             val parts = buildList {
                 if (SeatType.STANDARD in filter.types) add(getString(R.string.filter_standard))
