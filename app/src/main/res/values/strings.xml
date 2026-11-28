@@ -2,7 +2,7 @@
 <resources>
     <string name="screen_direction_a11y">Màn hình ở phía trên</string>
     <string name="app_name">Cinema Spatial Map</string>
-    <string name="movie_title">Phi vụ bên cảng</string>
+    <string name="movie_title">Phi vụ bến cảng</string>
     <string name="show_details">Phòng 2, 19:30, 2D phụ đề</string>
     <string name="navigate_back">Quay lại</string>
     <string name="map_description">Sơ đồ ghế rạp phim, kéo để di chuyển, chụm hai ngón để thu phóng, chạm để chọn ghế</string>
