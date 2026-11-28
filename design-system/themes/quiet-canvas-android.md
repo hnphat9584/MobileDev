@@ -123,7 +123,7 @@ Luật:
 - Trên một màn hình, đếm được **tối đa 3 vùng** có màu accent. Nếu nhiều hơn, accent mất nghĩa.
 - Không thêm màu để phân loại (loại ghế, loại sản phẩm, tag). Phân loại bằng hình dạng, icon, chữ.
 - Cấm gradient, blur, nền bán trong suốt, màu bão hoà/neon. Dim (độ mờ) chỉ dùng như một trạng thái (vd. bị lọc ra = alpha 30%), không dùng làm màu nền.
-- Ngoại lệ duy nhất: dark mode của bản đồ rạp được dùng một radial light cone đỏ nhung 7%→0%, tâm tại màn hình và bán kính khoảng 330 world units. Hiệu ứng nằm dưới đường màn hình, không xuất hiện ở light mode và shader phải được khởi tạo ngoài `onDraw`.
+- Vùng sáng màn chiếu (chỉ dark): hình thang tô phẳng `text_primary` 6–8%, không gradient.
 
 ### 2.2 Chữ (Geist, OFL 1.1, có tiếng Việt)
 

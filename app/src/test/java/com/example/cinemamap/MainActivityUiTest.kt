@@ -1,6 +1,8 @@
 package com.example.cinemamap
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
@@ -23,6 +25,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.cinemamap.model.Point2
+import com.example.cinemamap.model.CinemaLayoutGenerator
 import com.example.cinemamap.ui.CinemaMapView
 import com.example.cinemamap.ui.ThemePreference
 import com.example.cinemamap.ui.ThemeSwitchSnapshot
@@ -71,6 +74,33 @@ class MainActivityUiTest {
         onView(withId(R.id.activeFilterRow)).check(matches(withEffectiveVisibility(INVISIBLE)))
         onView(withId(R.id.resetButton)).check(matches(isNotEnabled()))
         onView(withId(R.id.selectionSummary)).check(matches(withText("Chưa chọn ghế")))
+    }
+
+    @Test
+    fun `light theme keeps screen light geometry but does not draw it`() {
+        scenario.onActivity { activity ->
+            val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
+            drawOnce(map)
+            val bounds = map.debugScreenLightBounds
+            assertEquals(44f, bounds.top, 0.01f)
+            val rowEBottom = CinemaLayoutGenerator.REGULAR_TOP +
+                4 * (CinemaLayoutGenerator.SEAT_HEIGHT + CinemaLayoutGenerator.SEAT_GAP) +
+                CinemaLayoutGenerator.SEAT_HEIGHT
+            assertTrue(bounds.bottom >= rowEBottom)
+            assertTrue(bounds.left >= 0f)
+            assertTrue(bounds.right <= 640f)
+            assertFalse(map.debugDrewScreenLight)
+        }
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h800dp-port-night-xxhdpi")
+    fun `dark theme draws the screen light trapezoid`() {
+        scenario.onActivity { activity ->
+            val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
+            drawOnce(map)
+            assertTrue(map.debugDrewScreenLight)
+        }
     }
 
     @Test
@@ -561,6 +591,12 @@ class MainActivityUiTest {
         view.dispatchTouchEvent(up)
         down.recycle()
         up.recycle()
+    }
+
+    private fun drawOnce(view: View) {
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        bitmap.recycle()
     }
 
     private companion object {

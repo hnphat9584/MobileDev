@@ -8,10 +8,8 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Bundle
 import android.util.AttributeSet
@@ -114,6 +112,15 @@ class CinemaMapView @JvmOverloads constructor(
         moveTo(SCREEN_LEFT, SCREEN_BASELINE)
         quadTo(SCREEN_CENTER, SCREEN_BASELINE - SCREEN_CURVE, SCREEN_RIGHT, SCREEN_BASELINE)
     }
+    private val screenLightPath = Path().apply {
+        moveTo(SCREEN_LEFT, SCREEN_BASELINE)
+        lineTo(SCREEN_RIGHT, SCREEN_BASELINE)
+        lineTo(roomBounds.right - SCREEN_LIGHT_SIDE_INSET, SCREEN_LIGHT_BOTTOM)
+        lineTo(roomBounds.left + SCREEN_LIGHT_SIDE_INSET, SCREEN_LIGHT_BOTTOM)
+        close()
+    }
+    @Suppress("DEPRECATION")
+    private val screenLightBounds = RectF().apply { screenLightPath.computeBounds(this, true) }
     private val floorStepPath = Path().apply {
         moveTo(ZONE_LEFT, CinemaLayoutGenerator.VIP_ZONE_TOP - FLOOR_STEP_GAP)
         lineTo(ZONE_RIGHT, CinemaLayoutGenerator.VIP_ZONE_TOP - FLOOR_STEP_GAP)
@@ -138,6 +145,7 @@ class CinemaMapView @JvmOverloads constructor(
     private val colorSunken = ContextCompat.getColor(context, R.color.surface_sunken)
     private val colorBorderSubtle = ContextCompat.getColor(context, R.color.border_subtle)
     private val colorTextSecondary = ContextCompat.getColor(context, R.color.text_secondary)
+    private val colorTextPrimary = ContextCompat.getColor(context, R.color.text_primary)
     private val colorAccent =
         MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0)
     private val isDarkTheme =
@@ -163,15 +171,10 @@ class CinemaMapView @JvmOverloads constructor(
         strokeWidth = FLOOR_STEP_WIDTH
         strokeCap = Paint.Cap.ROUND
     }
-    private val lightConePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = RadialGradient(
-            SCREEN_CENTER,
-            SCREEN_BASELINE,
-            LIGHT_CONE_RADIUS,
-            ColorUtils.setAlphaComponent(colorAccent, LIGHT_CONE_ALPHA),
-            ColorUtils.setAlphaComponent(colorAccent, 0),
-            Shader.TileMode.CLAMP,
-        )
+    private val screenLightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = colorTextPrimary
+        alpha = SCREEN_LIGHT_ALPHA
     }
     private val labelTypeface: Typeface = try {
         ResourcesCompat.getFont(context, R.font.geist_regular) ?: Typeface.DEFAULT
@@ -478,6 +481,13 @@ class CinemaMapView @JvmOverloads constructor(
     internal val debugScreenBaselineY: Float
         get() = SCREEN_BASELINE * scale + offsetY
 
+    internal val debugScreenLightBounds: RectF
+        get() = RectF(screenLightBounds)
+
+    private var drewScreenLight = false
+    internal val debugDrewScreenLight: Boolean
+        get() = drewScreenLight
+
     /** Restores a camera captured before an activity recreation once this view has dimensions. */
     internal fun restoreTransform(transform: Triple<Float, Float, Float>) {
         val applyTransform = {
@@ -529,6 +539,7 @@ class CinemaMapView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        drewScreenLight = false
         canvas.drawColor(colorBg)
         if (!transformInitialized) return
 
@@ -582,10 +593,8 @@ class CinemaMapView @JvmOverloads constructor(
         canvas.drawRoundRect(roomBounds, ROOM_RADIUS, ROOM_RADIUS, fillPaint)
 
         if (isDarkTheme) {
-            canvas.withSave {
-                clipRect(roomBounds.left, SCREEN_BASELINE, roomBounds.right, roomBounds.bottom)
-                drawCircle(SCREEN_CENTER, SCREEN_BASELINE, LIGHT_CONE_RADIUS, lightConePaint)
-            }
+            canvas.drawPath(screenLightPath, screenLightPaint)
+            drewScreenLight = true
         }
         fillPaint.color = colorRaised
         canvas.drawRoundRect(vipZoneRect, ZONE_RADIUS, ZONE_RADIUS, fillPaint)
@@ -1105,8 +1114,9 @@ class CinemaMapView @JvmOverloads constructor(
         const val SCREEN_BASELINE = 44f
         private const val SCREEN_REVEAL_Y_DP = 24f
         private const val SCREEN_DIRECTION_VIRTUAL_ID = Int.MAX_VALUE
-        private const val LIGHT_CONE_RADIUS = 330f
-        private const val LIGHT_CONE_ALPHA = 18
+        private const val SCREEN_LIGHT_BOTTOM = 288f
+        private const val SCREEN_LIGHT_SIDE_INSET = 16f
+        private const val SCREEN_LIGHT_ALPHA = 15
         private const val ROOM_RADIUS = 24f
         private const val FLOOR_STEP_GAP = 12f
         private const val FLOOR_STEP_WIDTH = 1f

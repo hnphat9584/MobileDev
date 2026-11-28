@@ -1,96 +1,70 @@
-# Đợt sửa tiếp theo: 5 điểm người dùng nêu ngày 28/11
+# Đợt sửa tiếp theo: 4 điểm người dùng nêu tối 28/11
 
-File này có hai phần. Phần A trả lời người dùng. Phần B là prompt cho Codex.
+File này có hai phần: Phần A trả lời người dùng, Phần B là prompt cho Codex. Mục nào ghi "CHỜ CHỌN" thì Codex bỏ qua cho đến khi người dùng chọn.
 
-**Quyết định của người dùng (28/11):**
-- Dark theme: dùng phương án 1 (nền nâu ấm sáng hơn một bậc), 5 (vùng sáng màn chiếu mờ dần, gradient, ngoại lệ đã được duyệt) và 6 (nền có hình phòng chiếu).
-- Dải chú thích: dùng lựa chọn A.
+Bản mô phỏng mức sáng nền và icon app: https://claude.ai/artifact/Uvd99kaQNYZ6HSS3HbtorE
 
-Codex làm cả B1, B2 và B3, theo thứ tự đó.
-
-Bản mô phỏng các phương án dark theme (để chọn ở điểm 1–3): https://claude.ai/artifact/Uvd99kaQNYZ6HSS3HbtorE
+Bản prompt trước (B1 popup, B2 dải chú thích, B3 dark theme) đã được Codex làm xong ở các commit `5322683` … `a6ba9c4`. Bản sao nằm ở `tmp/CODEX_PROMPT_prev3.md`.
 
 ---
 
 ## PHẦN A: Trả lời từng điểm
 
-### 1. Dark theme quá tối (thiết kế, ĐÃ CHỌN phương án 1)
+### 1. Dark theme vẫn rất tối: thông số hiện tại và kỳ vọng (thiết kế, CHỜ CHỌN mức sáng)
 
-Đúng là quá tối. Các giá trị hiện tại trong `values-night/colors.xml`:
+**Hiện tại** (`values-night/colors.xml`, đã đổi sang phương án 1 ở lần trước):
 
-- nền `bg #14110E`, tấm nổi `surface_raised #1F1B17`, khu VIP `surface_sunken #1A1613`;
-- ba lớp này chỉ chênh nhau khoảng 3–5% độ sáng, nên nền, khu VIP, minimap và nút nổi gần như dính vào nhau;
-- Material khuyên nền tối là xám đậm có pha màu (khoảng #121212 trở lên) và mỗi lớp nổi phải sáng hơn thấy rõ.
-
-Ba hướng, xem hình trong bản mô phỏng:
-
-| Phương án | Nền / tấm nổi / khu | Ghi chú |
+| Token | Mã màu | Độ sáng cảm nhận L* |
 |---|---|---|
-| 1. Nâu ấm sáng hơn một bậc (khuyên dùng) | `#1C1814` / `#28221D` / `#231E1A`, viền `#5A5147` | Giữ tông ấm của bản sáng, chỉ đổi màu |
-| 2. Than chì trung tính | `#1A1A1C` / `#252527` / `#202022` | Gần chuẩn Material, nhưng mất chất ấm |
-| 3. Nền pha đỏ nhung | `#1E1517` / `#2B2023` / `#251B1D` | Có cá tính nhất, nhưng màu nhấn đỏ bớt nổi |
+| `bg` (nền trang) | `#1C1814` | khoảng 8,5 |
+| `surface_sunken` (khối phòng) | `#231E1A` | khoảng 11 |
+| `surface_raised` (khu VIP, tấm nổi, ghế trống) | `#28221D` | khoảng 13 |
+| `border_default` (viền ghế) | `#5A5147` | khoảng 35 |
 
-### 2. Vùng sáng phía trước màn chiếu ở dark theme (thiết kế, ĐÃ CHỌN phương án 5, ngoại lệ gradient đã được người dùng duyệt)
+L* là độ sáng mắt người cảm nhận, 0 là đen tuyệt đối, 100 là trắng. Nền đen chuẩn của Material (`#121212`) có L* khoảng 5. Bản đầu tiên của app là `#14110E` (L* khoảng 5). Phương án 1 chỉ nâng lên khoảng 8,5, tức chỉ sáng hơn một chút, nên trên điện thoại vẫn thấy rất tối.
 
-Nên có. Ở dark theme, màn chiếu chính là nguồn sáng của căn phòng. Một vùng sáng nhẹ cho người dùng biết ghế quay về hướng nào mà không phải đọc chữ "Màn hình". Hai cách làm đẹp mà không phá design-system:
+**Lý do thứ hai khiến ảnh bạn gửi trông tối hơn nữa:** ảnh đang lọc "Đôi", nên mọi ghế thường và VIP bị làm mờ còn 30% (`FILTERED_ALPHA = 77`). Trên nền sáng, 30% vẫn thấy được. Trên nền tối, ghế gần như biến mất. Đây là lỗi hành vi, sửa ở mục B2 bất kể chọn mức sáng nào.
 
-- **Phương án 4, mảng phẳng (hợp design-system):** một hình thang tô phẳng màu `text_primary` với alpha 5%. Hình thang bắt đầu ở hai đầu màn chiếu và loe dần xuống hết khu ghế thường. Không có gradient, chỉ bật ở dark.
-- **Phương án 5, mờ dần (ngoại lệ design-system):** một `RadialGradient` đặt ở giữa màn chiếu, alpha 7% giảm về 0. Trông giống rạp thật nhất, nhưng là gradient, nên phải ghi một ngoại lệ vào `design-system/themes/quiet-canvas-android.md`.
+**Kỳ vọng:** ba mức để chọn, xem hình trong bản mô phỏng.
 
-Cả hai đều vẽ trong world space, ngay sau nền và trước ghế. Shader hoặc Path được tạo một lần trong constructor hoặc `onSizeChanged`, không tạo trong `onDraw`. Alpha phải đủ thấp để tương phản giữa ghế và nền vẫn giữ nguyên.
+| Mức | `bg` / khối phòng / `surface_raised` / viền | L* nền | Ghi chú |
+|---|---|---|---|
+| 1 (đang dùng) | `#1C1814` / `#231E1A` / `#28221D` / `#5A5147` | 8,5 | Trầm, nhưng tối khi màn hình không sáng tối đa |
+| 2 (khuyên dùng) | `#25201B` / `#2C2621` / `#332C26` / `#6A6056` | 12,5 | Vẫn là phòng tối, đọc rõ mọi lớp |
+| 3 | `#332C26` / `#3A322B` / `#423930` / `#7A6F63` | 18,5 | Dễ nhìn nhất, nhưng mất cảm giác phòng tối, màu nhấn kém nổi |
 
-### 3. Nền chỉ có một màu có ổn không (thiết kế, ĐÃ CHỌN phương án 6)
+Với mức 2, `text_secondary` nên lên `#BDB2A5` và `primary` lên `#E8A497` để giữ tương phản. Test WCAG đã có sẽ kiểm tra lại.
 
-Nền trơn vẫn là lựa chọn thanh lịch, nhưng hiện tại sơ đồ trông như "ghế trôi trên giấy". Có thể giữ nền phẳng mà vẫn có không gian:
+### 2. Không thấy vùng sáng màn chiếu: đổi sang phương án 4 (ĐÃ QUYẾT)
 
-- **Phương án 6, nền có hình phòng chiếu:** một khối phòng bo góc màu `surface_sunken` bao quanh toàn bộ ghế, thêm vạch bậc sàn 1dp màu `border_subtle` cứ mỗi 2 hàng, và lối đi để trống. Dùng được cho cả light lẫn dark. Khi zoom, người dùng thấy được mép phòng nên không bị lạc.
-- Phương án 6 kết hợp được với 1–3 và 4–5. Gợi ý: chọn 1 + 4 + 6 (đều hợp design-system).
-- Không đề xuất texture, ảnh hay hạt nhiễu: chúng làm bẩn nền của một Canvas có 182 vật thể nhỏ.
+**Vì sao không thấy:**
 
-### 4. Popup "↑ Màn hình" quá nhỏ (hành vi: là lỗi, đã có cách sửa)
+- Bản gradient hiện tại (`lightConePaint` trong `CinemaMapView`) dùng màu nhấn với alpha 18/255 (7%) ở tâm, giảm về 0 ở bán kính 330 đơn vị.
+- Phần đậm nhất chỉ nằm ngay dưới màn chiếu. Tới hàng E gần như đã về 0, nên khi zoom vào khu VIP như trong ảnh thì không còn gì để thấy.
+- Khu VIP và khu đôi được tô `surface_raised` đè lên trên vùng sáng.
+- Mình chụp lại trên máy ảo: ở góc nhìn có màn chiếu thì vùng sáng có, nhưng rất mờ.
 
-**Mục đích:** khi zoom vào, đường màn chiếu trôi ra khỏi khung và người dùng mất hướng. Popup báo "màn chiếu ở phía trên". Mục này được thêm ở commit `577c7f5`.
+**Sửa:** bỏ gradient, dùng phương án 4 như bạn chọn. Đó là một hình thang tô phẳng màu `text_primary`, cạnh trên trùng hai đầu màn chiếu, loe xuống hết khu ghế thường (khoảng y = 290). Alpha 6% ở mức 1, 8% nếu chọn mức 2. Vì là màu phẳng nên thấy rõ đến tận hàng E. Bỏ luôn đoạn "Ngoại lệ … radial light cone" trong design-system, vì không còn gradient nào.
 
-**Vì sao nhỏ (lỗi):** popup được vẽ trong toạ độ màn hình (pixel), nhưng lại dùng chung `mapLabelPaint`. Paint đó có `textSize = 12f * fontScale`, tức 12 đơn vị world, vốn để vẽ trong world matrix. Ra ngoài world matrix, con số đó thành 12 pixel, khoảng 4,6dp trên Pixel 7. Icon và khung thì đã nhân `density` nên trông bình thường, chỉ chữ là bé tí.
+### 3. Popup "Màn hình" có icon không? (hành vi: bản mới nhất đã có, cần cài lại app)
 
-**Lỗi đi kèm:**
+- Popup gồm một mũi tên lên (Lucide `chevron-up`, 12dp) bên trái và chữ "Màn hình" 12sp.
+- Mình build từ commit mới nhất (`d986eb1`), cài lên máy ảo Pixel 7 và chụp. Mũi tên hiện rõ ở cả light lẫn dark, chữ đủ to.
+- Popup trong ảnh bạn gửi có chữ nhỏ hơn và không thấy mũi tên. Mình không tái hiện được lỗi đó trên bản mới nhất, nên có thể máy bạn đang chạy một APK cũ hơn `d986eb1`. Hãy cài lại bằng `.\gradlew.bat installDebug` rồi kiểm tra. Nếu vẫn không thấy mũi tên, gửi mình ảnh kèm mã commit đang chạy.
+- Dù vậy, mũi tên 12dp màu `text_secondary` khá nhỏ và nhạt. Mục B3 tăng lên 16dp, màu `text_primary`, và thêm test để icon không bao giờ biến mất mà không ai biết.
 
-- Popup nằm đè lên ghế, ví dụ A8 trong ảnh chụp. `onSingleTapUp` lại nuốt mọi lần chạm trong vùng popup, nên ghế nằm dưới popup không chọn được ở góc nhìn đó.
-- Popup không làm gì khi chạm, nên người dùng không biết dùng nó để làm gì.
+### 4. Ý tưởng khác cho icon app (thiết kế, CHỜ CHỌN)
 
-**Cách sửa (giao cho Codex, mục B1).** Trước và sau:
+Bản mô phỏng có 6 ý tưởng. Mỗi ý có ba hình: icon trên launcher, icon theme đơn sắc, và cỡ nhỏ 48px.
 
-| Hành vi | Trước | Sau |
+| Ý tưởng | Ưu | Nhược |
 |---|---|---|
-| Cỡ chữ "Màn hình" trên popup | khoảng 4,6dp, gần như không đọc được | 12sp, cùng cỡ với legend strip, theo cỡ chữ hệ thống |
-| Chạm vào popup | không làm gì, ghế dưới nó không chọn được | camera lướt lên (spring hiện có) vừa đủ để thấy màn chiếu, giữ nguyên scale, rồi popup tự ẩn |
-| Ghế nằm ngay dưới popup | không chọn được | popup nằm trong dải đệm trên cùng của vùng bản đồ; nếu vẫn đè thì chạm ngoài khung popup phải chọn được ghế |
-| Popup ở màn ngang | căn giữa toàn bộ chiều rộng, có thể chạm vùng minimap hoặc pill | căn giữa vùng nhìn thấy (trừ `insetRight`), không đè minimap hay pill "N ghế" |
-| TalkBack | không đọc | là một node ảo "Màn hình ở phía trên, chạm hai lần để xem", hành động click là lướt lên |
-
-### 5. Dải chú thích chỉ hiện ở màn dọc (hành vi: là chủ ý, nhưng thiếu nhất quán, ĐÃ CHỌN lựa chọn A)
-
-**Hành vi hiện tại, đọc từ `MainActivity.updateLegendStrip()`:**
-
-- Màn dọc có một dải chú thích nằm ngay trên Bottom Sheet. Dải này chỉ ghi 4 trạng thái ghế: Trống, Đang chọn, Đã đặt, Bị khoá. Nó không ghi loại ghế hay giá.
-- Dải chỉ hiện khi bản đồ đang ở đúng góc nhìn mặc định và sheet đang thu gọn. Zoom vào, zoom ra quá mức mặc định, kéo bản đồ hoặc kéo sheet lên thì dải mờ đi. Lý do: để dải không bao giờ nằm đè lên ghế.
-- Nút Reset đưa bản đồ về góc nhìn mặc định, nên dải hiện lại. Đó là điều bạn thấy.
-- Màn ngang không có dải này. Layout ngang không có view `legendStrip`.
-- Nút "i" ở cả hai màn mở popover đầy đủ: loại ghế, trạng thái và giá.
-
-Vậy đây không phải lỗi mà là chủ ý ("tổng quan thì có chú thích nhanh, zoom vào thì nhường chỗ cho ghế"). Tuy vậy nó đang gây khó hiểu vì ba chỗ:
-
-1. Dải chỉ có ở màn dọc.
-2. Zoom ra quá mức mặc định cũng làm dải biến mất, dù lúc đó chỗ trống còn nhiều hơn.
-3. Dải và popover trùng một phần nội dung mà không có liên hệ gì với nhau.
-
-**Ba lựa chọn:**
-
-| Lựa chọn | Thay đổi | Kết quả |
-|---|---|---|
-| A. Giữ, làm cho nhất quán (khuyên dùng) | Dải hiện khi `scale <= defaultScale` (không chỉ khi đúng bằng mặc định). Màn ngang thêm dải tương tự ở góc dưới trái, dưới minimap. Chạm vào dải mở popover "i". | Cùng một quy tắc ở cả hai màn: tổng quan thì có chú thích nhanh, zoom vào thì ẩn. Dải thành lối tắt vào chú thích đầy đủ. |
-| B. Bỏ dải, chỉ dùng nút "i" | Xoá `legendStrip` khỏi layout dọc. | Gọn nhất. Nhưng chú thích không còn hiện sẵn: người chấm phải tự bấm "i" để biết ký hiệu (rubric chỉ yêu cầu "có thể truy cập", nên vẫn đạt). |
-| C. Luôn hiện dải | Dải không ẩn khi zoom. | Dễ đoán nhất, nhưng dải đè lên ghế ở hàng dưới khi zoom. Không khuyên dùng. |
+| A. Hiện tại: màn chiếu + 6 ghế | Kể đúng chức năng | Ở cỡ nhỏ dễ nhìn thành lưới ứng dụng |
+| B. Một ghế rạp nhìn chính diện (khuyên dùng) | Một hình, đọc được ở mọi cỡ, khớp icon ghế trong app | Ít nói về "bản đồ" |
+| C. Vé xem phim có lỗ bấm | Gợi ngay "đặt vé" | Rất phổ biến |
+| D. Ghim bản đồ hình ghế | Nói đúng "Spatial Map" | Dễ nhầm với app bản đồ |
+| E. Hàng ghế cong về màn chiếu | Có chiều sâu không gian | Cỡ nhỏ các đoạn dính lại |
+| F. Một ghế được chọn, nền giấy (đảo màu) | Khác đa số icon nền đậm | Dễ chìm trên hình nền sáng |
 
 ---
 
@@ -103,73 +77,108 @@ Quy tắc giữ nguyên:
 
 - Một Canvas, không cấp phát object trong `onDraw()`. Không thay ghế bằng View.
 - Reset View không xoá lọc hay ghế đã chọn. Đổi lọc và đổi theme không đổi góc nhìn.
-- Màu, kích thước, thời lượng chỉ lấy từ token. Không gradient, glow hay blur, trừ khi mục dưới đây ghi rõ là ngoại lệ đã được duyệt.
+- Màu, kích thước, thời lượng chỉ lấy từ token.
 - Mỗi mục là một commit riêng. Không push.
 - Trước mỗi commit: `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` phải PASS (gate connected được phép SKIPPED, ghi lý do).
 - Golden: chạy `verifyRoborazziDebug`, mở `*_compare.png`, mô tả khác biệt, rồi mới `recordRoborazziDebug`. Không record chỉ để test pass.
 
-### B1. Sửa popup "↑ Màn hình" (đã quyết, làm ngay)
+### B1. Vùng sáng màn chiếu: gradient sang mảng phẳng (đã quyết, làm ngay)
 
-File: `ui/CinemaMapView.kt` (`drawScreenDirection`, `updateScreenDirection`, gesture listener, `SeatAccessibilityHelper`).
+File: `ui/CinemaMapView.kt`, `design-system/themes/quiet-canvas-android.md`.
 
-1. Tạo một Paint riêng cho popup, ví dụ `screenDirectionTextPaint`, với `textSize = 12f * resources.displayMetrics.scaledDensity` (12sp), màu `text_secondary`, typeface Geist. Không dùng `mapLabelPaint` (paint đó tính theo đơn vị world) ở ngoài world matrix nữa. Kích thước khung, padding, icon giữ theo dp như hiện tại. Kiểm tra lại chiều cao khung đủ chứa chữ 12sp ở cỡ chữ hệ thống 1.3x.
-2. Tính `screenDirectionRect` một lần mỗi khi kích thước view hoặc inset đổi (`onSizeChanged`, `setViewportInsets`), không tính lại trong `onDraw`. Căn giữa theo vùng nhìn thấy `visibleWidth` (đã trừ `insetRight`). Đặt mép trên cách mép trên view 8dp. Popup không được giao với `minimapRect`. Nếu giao (màn hẹp), đẩy popup sang phải minimap.
-3. Chạm vào popup: gọi một hàm mới `revealScreen()`. Hàm này dùng `animateCameraTo(scale, offsetX, targetOffsetY)`: giữ scale và offsetX, chọn `targetOffsetY` sao cho `SCREEN_BASELINE` nằm cách mép trên khoảng 24dp, rồi kẹp bằng `clampedOffsetY`. Khi camera tới nơi, `updateScreenDirection()` tự ẩn popup.
-4. Chạm ngoài khung popup vẫn chọn ghế bình thường. Chỉ những lần chạm nằm trong `screenDirectionRect` và khi `screenDirectionAlpha > 0.5f` mới bị popup nhận.
-5. Thêm node ảo cho TalkBack trong `SeatAccessibilityHelper`: mô tả "Màn hình ở phía trên", hành động click gọi `revealScreen()`. Node chỉ có khi popup đang hiện.
-6. Nếu cần, thêm vào `strings.xml` chuỗi `screen_direction_a11y` = "Màn hình ở phía trên. Chạm hai lần để xem".
+1. Xoá `lightConePaint`, `RadialGradient`, `LIGHT_CONE_RADIUS`, `LIGHT_CONE_ALPHA` và các import không còn dùng.
+2. Thêm `screenLightPath` (tạo một lần ở constructor) là một hình thang trong world space:
+   - cạnh trên: (`SCREEN_LEFT`, `SCREEN_BASELINE`) đến (`SCREEN_RIGHT`, `SCREEN_BASELINE`);
+   - cạnh dưới: (`roomBounds.left + 16`, `SCREEN_LIGHT_BOTTOM`) đến (`roomBounds.right - 16`, `SCREEN_LIGHT_BOTTOM`), với `SCREEN_LIGHT_BOTTOM` là mép dưới hàng E cộng 12 đơn vị (khoảng 290).
+3. `screenLightPaint`: FILL, màu `text_primary`, alpha 15/255 (6%). Nếu người dùng chọn mức sáng 2 ở B4 thì dùng 20/255 (8%). Đặt hằng số `SCREEN_LIGHT_ALPHA`.
+4. Thứ tự vẽ trong `drawRoom` giữ nguyên: khối phòng, vùng sáng (chỉ khi `isDarkTheme`), khu VIP/đôi, bậc sàn, màn chiếu, nhãn. Minimap không vẽ vùng sáng.
+5. Trong design-system, xoá dòng "Ngoại lệ duy nhất: dark mode của bản đồ rạp được dùng một radial light cone …" và thay bằng: "Vùng sáng màn chiếu (chỉ dark): hình thang tô phẳng `text_primary` 6–8%, không gradient."
 
-Kiểm thử bắt buộc:
+Trước và sau:
 
-- `CoordinateMathTest`: giữ test `isAboveViewport`. Thêm test cho hàm tính `targetOffsetY` của `revealScreen` (sau khi lướt, `SCREEN_BASELINE * scale + offsetY` nằm trong khoảng [0, 48dp]).
-- `MainActivityUiTest`, chạy ở dọc `w400dp-h800dp` và ngang `w914dp-h411dp-land`:
-  - zoom vào (`focusOnSeat("E8")`, `idle()`), kiểm tra popup đang hiện;
-  - kiểm tra chiều cao chữ của popup ≥ 12sp × density (thêm accessor `internal` nếu cần);
-  - chạm vào giữa `screenDirectionRect`, `idle()`: scale không đổi (sai số 0.001), màn chiếu nằm trong khung, popup đã ẩn, không ghế nào được chọn;
-  - chạm vào một ghế ngay dưới popup nhưng ngoài khung popup: ghế đó được chọn;
-  - Reset View sau khi chạm popup vẫn đưa về góc nhìn mặc định và không xoá ghế đã chọn.
-- Golden: cập nhật `portraitZoomedVip` sau khi duyệt diff (chữ to lên là thay đổi mong muốn).
-- Chạy trên máy ảo `emulator-5554`: chụp popup ở dọc và ngang để xác nhận chữ đọc được và không đè minimap hay pill.
+| Hành vi | Trước | Sau |
+|---|---|---|
+| Dark, góc nhìn mặc định | vệt hồng rất mờ ngay dưới màn chiếu, tới hàng C thì mất | vùng sáng phẳng thấy rõ từ màn chiếu đến hết hàng E |
+| Dark, zoom vào hàng C–E | gần như không thấy | vẫn thấy nền sáng hơn sau ghế |
+| Light | không có | không có |
+| Zoom, pan, hit-test | không đổi | không đổi (vùng sáng không phải ghế) |
 
-Họ hành vi liên quan phải kiểm tra lại, không được đổi:
+Kiểm thử:
 
-- hai lần chạm nhanh vào hai ghế cạnh nhau vẫn chọn cả hai;
-- chạm vào minimap vẫn Reset View;
-- màn ngang: chạm ghế khi đang zoom nhỏ vẫn chỉ phóng tới ghế trước khi chọn;
-- đổi lọc và đổi theme vẫn giữ góc nhìn;
-- vòng highlight sau "định vị ghế" vẫn hiện.
+- Thêm accessor `internal val debugScreenLightBounds: RectF` (tính sẵn bằng `computeBounds`). Unit test: cạnh trên nằm ở `SCREEN_BASELINE`, cạnh dưới ≥ mép dưới hàng E, rộng không vượt `roomBounds`.
+- Test Robolectric ở dark: `isDarkTheme` thì vùng sáng được vẽ; ở light thì không. Cách làm: một cờ `internal val debugDrewScreenLight` được gán mỗi lần vẽ.
+- Lint không có `DrawAllocation`.
+- Golden `darkPortrait`, `darkLandscape`: duyệt diff, rồi record.
+- Máy ảo: chụp dark ở góc nhìn mặc định và khi zoom vào hàng D để xác nhận thấy vùng sáng.
 
-### B2. Dải chú thích (đã quyết: lựa chọn A)
+### B2. Ghế ngoài bộ lọc gần như biến mất ở dark (lỗi, làm ngay)
 
-1. `MainActivity.updateLegendStrip()`: thay điều kiện `!mapTransformed` bằng "đang ở tổng quan". Thêm `internal val isOverviewOrWider: Boolean` trong `CinemaMapView` (`scale <= defaultScale + SCALE_EPSILON`) và một callback báo khi giá trị này đổi.
-2. Layout ngang: thêm `SeatLegendView` `legendMode="strip"`, cùng id `legendStrip`, cùng lớp View với màn dọc (test `layouts never reuse an id for different view classes` phải pass). Đặt ở góc dưới trái vùng bản đồ, lề 16dp. Không đè minimap, và không đè vùng ghế ở góc nhìn mặc định: tăng `insetBottom` nếu cần.
-3. Chạm vào dải mở cùng popover với nút "i" (`showLegendPopover`). Dải có `contentDescription` "Chú thích trạng thái ghế. Chạm để xem đầy đủ".
+File: `ui/CinemaMapView.kt` (`seatAlpha`, `FILTERED_ALPHA`).
 
-Kiểm thử, ở cả dọc và ngang:
+1. Đổi `FILTERED_ALPHA` thành giá trị theo theme: light giữ 77 (30%), dark dùng 115 (45%). Đọc một lần lúc khởi tạo, dùng `isDarkTheme` đã có. Đặt tên rõ, ví dụ `filteredAlpha`.
+2. Nhãn hàng (A, B, …) và chữ trên ghế cũng dùng cùng alpha cho ghế ngoài bộ lọc (kiểm tra `SeatRenderer.drawSeat` nhận `alpha` và áp vào chữ).
 
-- mở app: dải hiện;
-- zoom vào: dải ẩn;
-- zoom ra quá mặc định: dải vẫn hiện (trước đây bị ẩn: đây là thay đổi mong muốn);
-- Reset: dải hiện;
-- màn dọc: kéo sheet lên quá nửa thì dải ẩn;
-- chạm vào dải mở popover;
-- xoay màn hình giữ đúng trạng thái hiện hoặc ẩn.
+Trước và sau:
 
-Cập nhật golden `defaultLandscape`, `darkLandscape`, `landscapeSelectionPanel` sau khi duyệt diff.
+| Hành vi | Trước | Sau |
+|---|---|---|
+| Dark, lọc "Đôi" | ghế thường và VIP chỉ còn 30%, gần như vô hình trên nền tối | ghế còn 45%, vẫn thấy hình và vị trí, rõ ràng là "không thuộc bộ lọc" |
+| Light, lọc "Đôi" | 30% | 30% (không đổi) |
+| Ghế khớp bộ lọc | 100% | 100% |
+| Bỏ lọc | ghế trở lại 100% bằng crossfade 180ms | không đổi |
 
-### B3. Dark theme, vùng sáng màn chiếu, nền phòng chiếu (đã quyết: 1 + 5 + 6)
+Kiểm thử:
 
-Làm theo thứ tự dưới đây, mỗi ý một commit. Phương án 5 là gradient: người dùng đã duyệt ngoại lệ này. Thêm đoạn "Ngoại lệ: vùng sáng màn chiếu ở dark theme" vào `design-system/themes/quiet-canvas-android.md` (chỉ ở dark, chỉ cho vùng sáng màn chiếu, alpha tối đa 7%, mọi chỗ khác vẫn không dùng gradient).
+- Unit test cho hàm tính alpha: light 77, dark 115, ghế khớp 255.
+- Họ hành vi liên quan phải giữ: "Đôi + Còn trống" vẫn hiện "Không có ghế phù hợp"; đổi lọc không đổi góc nhìn; xoá lọc giữ ghế đã chọn; ghế đang chọn nhưng nằm ngoài bộ lọc vẫn mờ trong sheet (`FILTERED_ROW_ALPHA`) như cũ.
+- Golden: thêm `darkPortraitCoupleFilter` (dark, lọc "Đôi"), duyệt rồi record.
 
-- **Độ sáng nền (phương án 1):** trong `values-night/colors.xml` đặt `bg #1C1814`, `surface_raised #28221D`, `surface_sunken #231E1A`, `border_subtle #3A332C`, `border_default #5A5147`. Nếu test tương phản dưới đây báo thiếu thì chỉnh nhẹ `text_secondary`/`icon_muted`, không đổi màu nhấn. Kiểm tra tương phản bằng một test đơn vị tính WCAG giữa `text_primary`/`text_secondary`/`icon_muted` và `bg`/`surface_raised`/`surface_sunken`: chữ thường ≥ 4.5:1, icon ≥ 3:1. Cập nhật golden dark sau khi duyệt diff.
-- **Vùng sáng (phương án 5, mờ dần):** một `RadialGradient` tâm ở giữa màn chiếu (`SCREEN_CENTER`, `SCREEN_BASELINE`), màu `text_primary` alpha 7% ở tâm giảm về 0, bán kính khoảng 330 đơn vị world (gần hết khu ghế thường), chỉ tô phần dưới màn chiếu. Tạo shader một lần (đơn vị world, nên không phụ thuộc zoom). Vẽ trong `CinemaMapView.drawRoom`, trước ghế, chỉ khi đang ở chế độ tối (đọc `uiMode` một lần lúc khởi tạo). Path hoặc shader tạo sẵn. Minimap không vẽ vùng sáng.
-- **Nền phòng chiếu (phương án 6):** vẽ trong `drawRoom`, trước các dải khu. Khối phòng `surface_sunken`; khu VIP và khu đôi chuyển lên `surface_raised` để vẫn tách khỏi khối phòng; vạch bậc sàn 1dp `border_subtle`. Hit-test không đổi (khối phòng không phải ghế). Áp dụng cho cả theme sáng lẫn tối. Thứ tự vẽ: khối phòng, rồi vùng sáng (chỉ ở tối), rồi dải khu, rồi ghế. Ghế trống cũng tô `surface_raised`, nên khi khu VIP/đôi lên `surface_raised` thì phải kiểm tra trên ảnh rằng ghế vẫn tách khỏi khu nhờ viền. Nếu không đủ, giữ khu ở `surface_sunken` và cho khối phòng một màu trung gian mới (thêm token, ví dụ `surface_room`, cho cả hai theme).
-- Kiểm tra lại `drawAllocation` (lint), 182 ghế, và test hit-test sau pan/zoom vẫn pass.
+### B3. Popup "↑ Màn hình": icon rõ hơn và được test (làm ngay)
+
+File: `ui/CinemaMapView.kt` (`screenDirectionIcon`, `screenDirectionIconPaint`, `drawScreenDirection`, tính `screenDirectionRect`).
+
+1. Tăng `DIRECTION_ICON_SIZE` từ 12 lên 16 (dp). Đổi màu icon và chữ của popup sang `text_primary`. Khung giữ `surface_raised` và viền `border_subtle`.
+2. Căn icon theo tâm dọc của khung bằng bounds thật của path (chevron chỉ cao 6/24 khung icon), để mũi tên không bị lệch lên trên.
+3. Tính lại chiều rộng khung theo icon mới. Chiều cao khung tối thiểu 32dp, padding ngang 10dp.
+4. Thêm accessor `internal val debugScreenDirectionIconBounds: RectF` (bounds của path sau khi scale, tính một lần).
+
+Trước và sau:
+
+| Hành vi | Trước (`d986eb1`) | Sau |
+|---|---|---|
+| Mũi tên | 12dp, `text_secondary`, hơi lệch lên | 16dp, `text_primary`, căn giữa theo chiều dọc |
+| Chữ | 12sp `text_secondary` | 12sp `text_primary` |
+| Chạm vào popup | lướt camera lên thấy màn chiếu | không đổi |
+| Chạm ghế ngoài khung popup | chọn ghế | không đổi |
+
+Kiểm thử:
+
+- Unit/Robolectric: `debugScreenDirectionIconBounds` có chiều rộng ≥ 15dp × 0,6 và chiều cao > 0 (chevron), để icon không thể bị scale về 0 mà không ai biết.
+- Test hiện có cho popup (cỡ chữ, chạm lướt lên, chạm ghế dưới popup) phải vẫn pass ở dọc và ngang.
+- Golden `portraitZoomedVip`: duyệt rồi record.
+- Máy ảo: cài bằng `installDebug`, chụp popup ở light và dark, dọc và ngang. Ghi rõ commit đã cài.
+
+### B4. Mức sáng nền tối (CHỜ CHỌN, khuyên mức 2)
+
+Chỉ làm khi người dùng đã chọn. Nếu chọn mức 2:
+
+- `values-night/colors.xml`: `bg #25201B`, `surface_sunken #2C2621`, `surface_raised #332C26`, `border_subtle #443C34`, `border_default #6A6056`, `text_secondary #BDB2A5`, `primary #E8A497`. Giữ `text_primary`, `on_accent`, `icon_muted` nếu test WCAG vẫn đạt; nếu không, chỉnh nhẹ `icon_muted`.
+- Đổi `SCREEN_LIGHT_ALPHA` ở B1 thành 20.
+- Test tương phản WCAG đã có phải pass. Golden dark: duyệt rồi record.
+
+### B5. Icon app mới (CHỜ CHỌN, khuyên ý B: một ghế rạp nhìn chính diện)
+
+Chỉ làm khi người dùng đã chọn. Nếu chọn B:
+
+- Sửa `res/drawable/ic_launcher_foreground.xml`: khung 108dp, mọi nét trong vùng an toàn 66dp (toạ độ 21–87). Một ghế rạp nhìn chính diện, gồm lưng ghế bo góc (nét 3.2), đệm ngồi tô đặc, hai chân, và một vệt cong mờ phía trên (màn chiếu, alpha 55%). Màu `#FBF8F3`, nền giữ `ic_launcher_background #9E2A2B`.
+- Lớp `monochrome` dùng cùng drawable.
+- Chụp launcher trên máy ảo (icon thường và themed icon nếu bật được trên API 35).
+- Không có test tự động cho icon; ghi rõ là kiểm tra bằng mắt.
 
 ### Báo cáo cuối
 
 - Mỗi mục: commit, file, test thêm.
 - Bảng gate của `build/verification/verification-report.md` lần chạy cuối.
 - Danh sách golden đổi và mô tả khác biệt.
-- Ảnh máy ảo cho B1 (dọc và ngang), và cho B2/B3 nếu đã làm.
+- Ảnh máy ảo cho từng mục đã làm, kèm commit đã cài.
 - Cập nhật `docs/testing.md` và thêm một dòng vào bảng "Nhật ký sử dụng AI Agent" trong `README.md`. Để trống ô "Kiểm tra và điều chỉnh".
