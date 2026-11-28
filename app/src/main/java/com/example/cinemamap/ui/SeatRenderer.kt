@@ -47,7 +47,7 @@ class SeatRenderer(context: Context) {
 
     @ColorInt private val colorOnAccent = ContextCompat.getColor(context, R.color.on_accent)
     @ColorInt private val colorBg = ContextCompat.getColor(context, R.color.surface_raised)
-    @ColorInt private val colorBorderSubtle = ContextCompat.getColor(context, R.color.border_subtle)
+    @ColorInt private val colorSunken = ContextCompat.getColor(context, R.color.surface_sunken)
     @ColorInt private val colorBorderDefault = ContextCompat.getColor(context, R.color.border_default)
     @ColorInt private val colorIconMuted = ContextCompat.getColor(context, R.color.icon_muted)
     @ColorInt private val colorTextPrimary = ContextCompat.getColor(context, R.color.text_primary)
@@ -148,7 +148,7 @@ class SeatRenderer(context: Context) {
             }
 
             SeatRenderState.BOOKED -> {
-                fill(canvas, body, colorBorderSubtle, a)
+                fill(canvas, body, colorSunken, a)
                 if (coupleLabel != null) {
                     icon(canvas, coupleSideCross, colorIconMuted, a)
                     text(canvas, coupleLabel, COUPLE_LABEL_CENTER_X, LABEL_BASELINE, colorTextSecondary, a)
@@ -158,7 +158,7 @@ class SeatRenderer(context: Context) {
             }
 
             SeatRenderState.LOCKED -> {
-                fill(canvas, body, colorBg, a)
+                fill(canvas, body, colorSunken, a)
                 strokePaint.pathEffect = lockedDash
                 stroke(canvas, body, colorBorderDefault, SEAT_STROKE, a)
                 strokePaint.pathEffect = null

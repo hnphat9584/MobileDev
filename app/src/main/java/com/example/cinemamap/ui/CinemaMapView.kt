@@ -512,6 +512,14 @@ class CinemaMapView @JvmOverloads constructor(
         } else {
             seatRenderer.drawSeat(canvas, seat.type, state, alpha, label)
         }
+        if (state == SeatRenderState.SELECTED) {
+            val ringProgress = if (seat.id in changedSelectionIds) selectionProgress else 1f
+            seatRenderer.drawHighlightRing(
+                canvas,
+                seat.type,
+                (alpha / 255f * SELECTED_RING_ALPHA * ringProgress).toInt(),
+            )
+        }
         canvas.restore()
     }
 
@@ -913,6 +921,7 @@ class CinemaMapView @JvmOverloads constructor(
         const val MIN_FOCUSED_SEAT_DP = 32f
         const val LABEL_DETAIL_THRESHOLD_DP = 22f
         const val FILTERED_ALPHA = 77
+        const val SELECTED_RING_ALPHA = 102
         const val PRESSED_SCALE = 0.94f
         const val VIEWPORT_PADDING_DP = 16f
         const val MINIMAP_RADIUS_DP = 12f
