@@ -105,7 +105,7 @@ if (-not (Test-Path $final)) {
         $file = Join-Path $build $part
         $sd = Get-Duration $file
         $id = $part -replace '[a-z]?\.mp4$', ''
-        $crop = if ($id -eq 's12') { $null } elseif ($part -match '^s\d\db\.mp4$') { 'crop=1440:648:240:150' } else { 'crop=438:972:1302:54' }
+        $crop = if ($id -eq 's12') { $null } elseif ($part -match '^s\d\db\.mp4$') { 'crop=1408:634:256:166' } else { 'crop=414:920:1310:80' }
         if ($crop) {
             Push-Location $build
             try { $flog = & $Ffmpeg -hide_banner -nostats -i $part -vf "$crop,freezedetect=n=0.003:d=6" -an -f null - 2>&1 | ForEach-Object { "$_" } } finally { Pop-Location }

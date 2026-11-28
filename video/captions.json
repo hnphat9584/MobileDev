@@ -1,4 +1,5 @@
 {
+  "style": {"background": "0xECE3D5", "ink": "0x1F1A15", "muted": "0x5E554B", "accent": "0x9E2A2B", "off": "0xB8AD9C", "frame": "0x1F1A15", "frameWidth": 16, "radius": 44},
   "checklist": ["Pan", "Pinch-to-Zoom", "Chọn / bỏ chọn", "Bottom Sheet", "Đồng bộ hai chiều", "Bộ lọc", "Reset View", "Giữ trạng thái khi xoay"],
   "outro": ["Cinema Spatial Map", "<HỌ TÊN> · <MSSV>", "<LINK GITHUB>"],
   "order": ["s00", "s01", "s02", "s03", "s04", "s05", "s06", "s07", "s08", "s09", "s10", "s11"],
@@ -15,7 +16,7 @@
     "s08": {"title": "Bộ lọc kết hợp", "sub": ["Ghế không khớp được làm mờ", "Báo khi không có kết quả", "Lọc không xoá ghế đã chọn"], "checklistDone": 6, "tags": ["filter"], "chapter": "Bộ lọc kết hợp"},
     "s09": {"title": "Reset View", "sub": ["Về góc nhìn mặc định mượt mà", "Giữ bộ lọc và ghế đã chọn"], "checklistDone": 7, "tags": ["reset"], "chapter": "Reset View"},
     "s10": {"title": "Giữ trạng thái khi xoay", "sub": ["Ghế, bộ lọc và panel được giữ", "Màn ngang: panel bên phải"], "checklistDone": 8, "tickSeg": "c", "tags": ["rotate", "sync"], "chapter": "Xoay màn hình"},
-    "s11": {"title": "Giao diện sáng / tối", "sub": ["Góc nhìn và ghế chọn giữ nguyên"], "checklistDone": 8, "tags": [], "chapter": "Giao diện sáng / tối"}
+    "s11": {"title": "Giao diện sáng / tối", "sub": ["Vùng sáng màn chiếu ở giao diện tối", "Góc nhìn và ghế chọn giữ nguyên"], "checklistDone": 8, "tags": [], "chapter": "Giao diện sáng / tối"}
   },
   "labels": {"landscape": "Xoay ngang", "portrait": "Xoay dọc", "outroChapter": "Kết"}
 }

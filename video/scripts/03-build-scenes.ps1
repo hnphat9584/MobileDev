@@ -12,7 +12,9 @@ $tempo = Read-Json (Join-Path $VideoRoot 'tempo.json')
 $captionHold = [double]$tempo.captionHoldMs * [double]$tempo.speed
 $lead = [double]$tempo.recordLeadMs
 
-$bg = '0xFBF8F3'; $ink = '0x1F1A15'; $muted = '0x685E54'; $accent = '0x9E2A2B'; $off = '0xCBC1B2'
+$style = $captions.style
+$bg = $style.background; $ink = $style.ink; $muted = $style.muted; $accent = $style.accent; $off = $style.off
+$frameColor = $style.frame; $fw = [int]$style.frameWidth; $radius = [int]$style.radius
 $fontBold = 'assets/fonts/geist_semibold.ttf'
 $fontRegular = 'assets/fonts/geist_regular.ttf'
 
@@ -28,6 +30,23 @@ for ($i = 0; $i -lt 8; $i++) { Text "check_$($i + 1)" $captions.checklist[$i] | 
 for ($i = 0; $i -lt $captions.outro.Count; $i++) { Text "outro_$($i + 1)" $captions.outro[$i] | Out-Null }
 Text 'label_landscape' $captions.labels.landscape | Out-Null
 Text 'label_portrait' $captions.labels.portrait | Out-Null
+
+# Rounded masks (rendered once) for the device frame and the clip inside it.
+# Portrait: clip 414x920 in a 446x952 frame. Landscape: clip 1408x634 in a 1440x666 frame.
+$layouts = @{
+    portrait  = @{ cw = 414; ch = 920; fx = 1920 - 180 - (414 + 2 * $fw); fy = [int]((1080 - (920 + 2 * $fw)) / 2) }
+    landscape = @{ cw = 1408; ch = 634; fx = [int]((1920 - (1408 + 2 * $fw)) / 2); fy = 150 }
+}
+function New-Mask([string]$path, [int]$w, [int]$h, [int]$r) {
+    $expr = "if(gt(abs(X-W/2),W/2-$r)*gt(abs(Y-H/2),H/2-$r),if(lte(hypot(abs(X-W/2)-(W/2-$r),abs(Y-H/2)-(H/2-$r)),$r),255,0),255)"
+    Push-Location $VideoRoot
+    try { & $Ffmpeg -hide_banner -loglevel error -nostats -y -f lavfi -i "color=c=black:s=${w}x${h}:d=1" -vf "format=gray,geq=lum='$expr'" -frames:v 1 $path } finally { Pop-Location }
+}
+foreach ($k in @('portrait', 'landscape')) {
+    $l = $layouts[$k]
+    New-Mask "build/mask_${k}_clip.png" $l.cw $l.ch ($radius - $fw / 2)
+    New-Mask "build/mask_${k}_frame.png" ($l.cw + 2 * $fw) ($l.ch + 2 * $fw) $radius
+}
 
 function Get-Take([string]$id) {
     $scene = $captions.scenes.$id
@@ -68,6 +87,17 @@ function Checklist-Filters([int]$doneBefore, [int]$tickLine, [double]$tickAt, [i
         }
     }
     return $parts
+}
+
+function Device-Chain($l, [double]$start, [double]$dur) {
+    # Clip trimmed by filter (screenrecord clips are VFR and may hold one frame), masked to
+    # rounded corners; the frame is a solid colour with the larger rounded mask.
+    return "[1:v]fps=30,tpad=stop_mode=clone:stop_duration=30,trim=start=$(Fmt $start):duration=$(Fmt $dur),setpts=PTS-STARTPTS," +
+        "scale=$($l.cw):$($l.ch),setsar=1,format=rgba[c0];[4:v]format=gray[cm];[c0][cm]alphamerge[clip];" +
+        "[2:v]format=rgba[f0];[3:v]format=gray[fm];[f0][fm]alphamerge[frame]"
+}
+function Device-Overlay($l) {
+    return "[0:v][frame]overlay=x=$($l.fx):y=$($l.fy):shortest=1[b];[b][clip]overlay=x=$($l.fx + $fw):y=$($l.fy + $fw):shortest=1"
 }
 
 function Invoke-Render([string]$name, [string[]]$inputs, [string]$graph, [double]$duration) {
@@ -142,8 +172,9 @@ foreach ($id in @($captions.order)) {
         $textAlpha = "alpha='min(1,t/0.25)'"
         $chain = @()
         if ($landscape) {
-            $chain += "[1:v]fps=30,tpad=stop_mode=clone:stop_duration=30,trim=start=$(Fmt $start):duration=$(Fmt $dur),setpts=PTS-STARTPTS,scale=1440:-2,setsar=1[clip]"
-            $chain += "[0:v][clip]overlay=x=(W-w)/2:y=150:shortest=1"
+            $l = $layouts.landscape
+            $chain += (Device-Chain $l $start $dur)
+            $chain += (Device-Overlay $l)
             $chain += "drawtext=expansion=none:fontfile=${fontBold}:textfile=${title}:x=(w-text_w)/2:y=835:fontsize=48:fontcolor=${accent}:$textAlpha"
             if ($subs.Count -gt 0) {
                 $line = (@($scene.sub) -join ('   ' + [char]0x00B7 + '   '))
@@ -152,8 +183,9 @@ foreach ($id in @($captions.order)) {
             }
             $chain += "drawtext=expansion=none:fontfile=${fontBold}:textfile=text/label_landscape.txt:x=(w-text_w)/2:y=70:fontsize=34:fontcolor=${accent}:enable='lt(t,1.2)'"
         } else {
-            $chain += "[1:v]fps=30,tpad=stop_mode=clone:stop_duration=30,trim=start=$(Fmt $start):duration=$(Fmt $dur),setpts=PTS-STARTPTS,scale=-2:972,setsar=1[clip]"
-            $chain += "[0:v][clip]overlay=x=W-w-180:y=(H-h)/2:shortest=1"
+            $l = $layouts.portrait
+            $chain += (Device-Chain $l $start $dur)
+            $chain += (Device-Overlay $l)
             if ($id -eq 's00') {
                 $a = "alpha='if(lt(t,0.25),t/0.25,if(lt(t,3.75),1,max(0,(4-t)/0.25)))'"
                 $chain += "drawtext=expansion=none:fontfile=${fontBold}:textfile=${title}:x=140:y=420:fontsize=72:fontcolor=${accent}:$a"
@@ -171,7 +203,10 @@ foreach ($id in @($captions.order)) {
         $chain += "fade=t=out:st=${fadeOut}:d=0.25:color=${bg},format=yuv420p[v]"
         # First element ends with a label; the rest form one comma-joined chain.
         $graph = $chain[0] + ";`n" + ($chain[1..($chain.Count - 1)] -join ",`n")
-        $inputs = @('-f', 'lavfi', '-i', "color=c=${bg}:s=1920x1080:r=30:d=$(Fmt $dur)", '-i', $clip)
+        $kind = if ($landscape) { 'landscape' } else { 'portrait' }
+        $inputs = @('-f', 'lavfi', '-i', "color=c=${bg}:s=1920x1080:r=30:d=$(Fmt $dur)", '-i', $clip,
+            '-f', 'lavfi', '-i', "color=c=${frameColor}:s=$($l.cw + 2 * $fw)x$($l.ch + 2 * $fw):r=30:d=$(Fmt $dur)",
+            '-loop', '1', '-i', "build/mask_${kind}_frame.png", '-loop', '1', '-i', "build/mask_${kind}_clip.png")
         try { Invoke-Render $name $inputs $graph $dur } catch { Fail $_.Exception.Message; $failed++ }
     }
 }
