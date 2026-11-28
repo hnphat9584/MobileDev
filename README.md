@@ -20,7 +20,10 @@
   - Khi không có ghế nào khớp, sơ đồ hiện thông báo "Không có ghế phù hợp" kèm nút "Xoá bộ lọc".
 - Chú thích:
   - Màn dọc có một hàng trạng thái rút gọn dưới sơ đồ.
+  - Màn ngang có cùng hàng trạng thái ở dưới minimap; hàng này chỉ hiện ở toàn cảnh hoặc khi thu nhỏ rộng hơn toàn cảnh.
+  - Chạm hàng trạng thái ở cả hai hướng đều mở chú giải đầy đủ.
   - Nút (i) mở popover gồm hai nhóm: Loại ghế (kèm giá) và Trạng thái.
+- Khi zoom làm đường màn hình ra khỏi viewport, nhãn chỉ hướng "Màn hình" xuất hiện ở mép trên. Chạm nhãn đưa đường màn hình trở lại mà không đổi tỷ lệ hoặc lựa chọn.
 - Reset View có animation lò xo và không xoá bộ lọc hay danh sách ghế đã chọn.
 - Bottom Sheet (màn dọc) hiển thị ghế đã chọn, tổng tiền, định vị và xoá từng ghế.
   - Khi thu gọn: cao 120dp.
@@ -233,6 +236,7 @@ Link video:
 | OpenAI Codex | Viết kiểm thử | Kiểm thử phép đổi tọa độ, focal zoom và mock data | Chạy `testDebugUnitTest`; tất cả kiểm thử phải pass trước khi nộp |
 | OpenAI Codex | Giao diện bước 1–4 | `SeatRenderer`, lớp nền phòng chiếu, legend theo hướng màn hình, chip lọc + thông báo không có kết quả | |
 | OpenAI Codex | Hoàn thiện chuyển theme và phân cấp Canvas | Snapshot crossfade khi đổi sáng/tối; giữ camera/filter/lựa chọn; minimap có viền+bóng nhẹ; ghế đã bán chìm hơn, ghế chọn có vòng nhấn; nhãn hướng màn hình khi zoom; nút Tiếp tục chuyển màu 120ms; bổ sung test và golden | |
+| OpenAI Codex | Hoàn thiện B1–B3 | Popup chỉ hướng có TalkBack và camera reveal; legend strip thống nhất dọc/ngang; dark palette có kiểm tra WCAG; light cone dark-only; phân lớp phòng, khu ghế và bậc sàn; cập nhật test, golden và tài liệu | |
 | Claude (Claude Code) | Sửa lỗi theo `REVIEW_2.md` và hoàn thiện giao diện theo spec, làm song song với Codex | Sửa crash xoay ngang→dọc; hit-test ưu tiên ghế chứa điểm chạm; giữ hai lần chạm nhanh; bộ lọc kết hợp + "Còn trống"; giao diện tối giản (token, Geist, Lucide, sheet/inspector, nút zoom, popover chú thích); motion; TalkBack; cập nhật kiểm thử, README và `THIRD_PARTY_NOTICES.md`. File chính: `CinemaMapView.kt`, `SeatRenderer.kt`, `SeatHitTester.kt`, `MainActivity.kt`, `CinemaModels.kt`, `CinemaViewModel.kt`, layout dọc/ngang, `res/values/*` | |
 | Claude (Claude Code) | Icon app, thông báo trong app, đánh số ghế, motion | Icon adaptive tự vẽ (màn hình + ghế, nền đỏ nhung); thay Toast hệ thống bằng thẻ thông báo cùng kiểu thẻ "Không có ghế phù hợp"; đánh số VIP (vương miện góc + số) và ghế đôi theo cặp (K1-2); hiệu ứng vào màn, Bottom Sheet và đổi lọc (không dùng skeleton vì dữ liệu là local). Cập nhật kiểm thử và golden ngang sau khi duyệt diff | |
 

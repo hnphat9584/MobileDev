@@ -85,7 +85,18 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
   settled frame.
 - Portrait, landscape, light/dark, expanded-sheet and no-result goldens remain intentional.
 - `portraitZoomedVip` keeps a fixed "Màn hình" direction label visible when the screen baseline is
-  above the viewport; the pure coordinate predicate is covered by `CoordinateMathTest`.
+  above the viewport; the pure coordinate predicate and reveal offset are covered by
+  `CoordinateMathTest`. In portrait and landscape, tapping the label preserves scale and selection,
+  reveals the screen baseline, and leaves the seat below it independently tappable. Reset still
+  preserves that selection.
+- The compact legend is present in both orientations at the overview and at scales below the
+  default scale, hides while zoomed in, and reappears after Reset. In portrait it also hides once
+  the sheet reaches half height. Tapping either compact legend opens the full popover, and rotation
+  preserves the layout-appropriate state.
+- Dark palette tests pin the approved background/surface/border tokens and verify WCAG contrast for
+  primary text, secondary text, muted icons, and text on the primary action.
+- Dark goldens intentionally include the one documented 7% cinema light-cone exception. All map
+  goldens cover the rounded room surface, raised VIP/couple zones, and subtle floor-step lines.
 - Lint reports zero errors and no `DrawAllocation`; the debug APK builds successfully.
 
 ## Evidence policy
