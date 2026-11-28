@@ -1,5 +1,6 @@
 {
   "style": {"background": "0xECE3D5", "ink": "0x1F1A15", "muted": "0x5E554B", "accent": "0x9E2A2B", "off": "0xB8AD9C", "frame": "0x1F1A15", "frameWidth": 16, "radius": 44},
+  "bgm": {"text": "BGM: 2:23 AM – Sharou", "x": 140, "y": 1012},
   "checklist": ["Pan", "Pinch-to-Zoom", "Chọn / bỏ chọn", "Bottom Sheet", "Đồng bộ hai chiều", "Bộ lọc", "Reset View", "Giữ trạng thái khi xoay"],
   "outro": ["Cinema Spatial Map", "<HỌ TÊN> · <MSSV>", "<LINK GITHUB>"],
   "order": ["s00", "s01", "s02", "s03", "s04", "s05", "s06", "s07", "s08", "s09", "s10", "s11"],

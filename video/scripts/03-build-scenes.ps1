@@ -42,6 +42,37 @@ function New-Mask([string]$path, [int]$w, [int]$h, [int]$r) {
     Push-Location $VideoRoot
     try { & $Ffmpeg -hide_banner -loglevel error -nostats -y -f lavfi -i "color=c=black:s=${w}x${h}:d=1" -vf "format=gray,geq=lum='$expr'" -frames:v 1 $path } finally { Pop-Location }
 }
+# Background-music credit: Lucide "music" icon (ISC, same set as the app) drawn with GDI+,
+# plus a text line. Configured by captions.json "bgm"; omitted when that key is missing.
+$bgmFilters = @()
+if (Has $captions 'bgm') {
+    Add-Type -AssemblyName System.Drawing
+    $iconSize = 26
+    $scale = $iconSize / 24.0
+    $bmp = New-Object System.Drawing.Bitmap $iconSize, $iconSize
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $g.Clear([System.Drawing.Color]::Transparent)
+    $hex = $muted -replace '^0x', ''
+    $color = [System.Drawing.Color]::FromArgb(255, [Convert]::ToInt32($hex.Substring(0, 2), 16), [Convert]::ToInt32($hex.Substring(2, 2), 16), [Convert]::ToInt32($hex.Substring(4, 2), 16))
+    $pen = New-Object System.Drawing.Pen $color, ([single](1.75 * $scale))
+    $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+    $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+    $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+    $pts = @(@(9, 18), @(9, 5), @(21, 3), @(21, 16)) | ForEach-Object { New-Object System.Drawing.PointF ([single]($_[0] * $scale)), ([single]($_[1] * $scale)) }
+    $g.DrawLines($pen, [System.Drawing.PointF[]]$pts)
+    foreach ($c in @(@(6, 18), @(18, 16))) { $g.DrawEllipse($pen, [single](($c[0] - 3) * $scale), [single](($c[1] - 3) * $scale), [single](6 * $scale), [single](6 * $scale)) }
+    $g.Dispose()
+    $bmp.Save((Join-Path $build 'bgm_icon.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+    $bmp.Dispose()
+    $bgmText = Text 'bgm' $captions.bgm.text
+    $bx = [int]$captions.bgm.x; $by = [int]$captions.bgm.y
+    $bgmFilters = @(
+        "null[pre];movie=build/bgm_icon.png[ic];[pre][ic]overlay=x=${bx}:y=${by}",
+        "drawtext=expansion=none:fontfile=${fontRegular}:textfile=${bgmText}:x=$($bx + $iconSize + 10):y=$($by + 3):fontsize=22:fontcolor=${muted}"
+    )
+}
+
 foreach ($k in @('portrait', 'landscape')) {
     $l = $layouts[$k]
     New-Mask "build/mask_${k}_clip.png" $l.cw $l.ch ($radius - $fw / 2)
@@ -199,6 +230,7 @@ foreach ($id in @($captions.order)) {
                 }
             }
         }
+        $chain += $bgmFilters
         $chain += "fade=t=in:d=0.25:color=${bg}"
         $chain += "fade=t=out:st=${fadeOut}:d=0.25:color=${bg},format=yuv420p[v]"
         # First element ends with a label; the rest form one comma-joined chain.
@@ -221,6 +253,7 @@ if (-not $Only -or $Only -eq 's12') {
         $color = if ($i -eq 0) { $accent } else { $ink }
         $chain += "drawtext=expansion=none:fontfile=${font}:textfile=text/outro_$($i + 1).txt:x=1000:y=$($ys[$i]):fontsize=${size}:fontcolor=${color}"
     }
+    $chain += $bgmFilters
     $chain += "fade=t=in:d=0.25:color=${bg}"
     $chain += "fade=t=out:st=5.75:d=0.25:color=${bg},format=yuv420p[v]"
     $graph = $chain -join ",`n"
