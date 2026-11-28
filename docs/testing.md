@@ -61,7 +61,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
 - Combined filter: seat types are ORed, "Còn trống" is ANDed. The sold-out couple zone makes "Đôi + Còn trống" a zero-result filter that shows the no-result state.
 - Selection and filters restore from `SavedStateHandle`.
 - The header sun/moon toggle switches light/dark, keeps selection and filter (activity
-  recreation), and the choice is restored on the next launch.
+  recreation), keeps the current map transform within 0.5px, removes its snapshot overlay after
+  the crossfade, and restores the choice on the next launch.
+- On a Pixel 7 emulator, switch light/dark repeatedly in portrait and landscape while recording
+  consecutive frames; no empty black frame may appear between the old snapshot and the new theme.
 - Clearing the filter keeps the selection.
 - Applying, removing, or combining filters never changes the current map transform in portrait or
   landscape; a user inspecting the couple-seat zone remains at the same zoom and pan position.
@@ -81,6 +84,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
   let animations finish and dispatch one pre-draw pass before capturing, so goldens show the
   settled frame.
 - Portrait, landscape, light/dark, expanded-sheet and no-result goldens remain intentional.
+- `portraitZoomedVip` keeps a fixed "Màn hình" direction label visible when the screen baseline is
+  above the viewport; the pure coordinate predicate is covered by `CoordinateMathTest`.
 - Lint reports zero errors and no `DrawAllocation`; the debug APK builds successfully.
 
 ## Evidence policy

@@ -154,7 +154,8 @@ ghế khớp = (tập loại rỗng HOẶC loại ghế ∈ tập loại) VÀ (k
 - `StateFlow<CinemaUiState>` cung cấp state cho Activity.
 - `SavedStateHandle` giữ `selectedIds`, tập loại ghế đang lọc và `availableOnly` qua configuration change và process recreation.
 - Trạng thái mở/thu gọn của sheet và inspector được lưu trong `onSaveInstanceState`.
-- Transform của Canvas là view state cục bộ và được tính lại theo viewport khi xoay màn hình.
+- Transform của Canvas là view state cục bộ, được lưu qua activity recreation và khôi phục sau khi
+  viewport sẵn sàng; đổi theme không làm mất scale/offset hiện tại.
 - Layout dọc và ngang dùng id khác nhau khi loại view khác nhau. Trước đây hai layout dùng chung id cho `HorizontalScrollView` và `FrameLayout`, gây crash `ClassCastException` khi xoay từ ngang sang dọc.
 - Reset View chỉ thay đổi transform, không xoá lựa chọn hoặc bộ lọc.
 
@@ -231,6 +232,7 @@ Link video:
 | OpenAI Codex | Sinh và chỉnh sửa mã nguồn | Canvas, gesture, hit-testing, filter, Bottom Sheet và state restoration | Build bằng Android SDK trên Windows; sửa compileSdk và dependency theo kết quả build |
 | OpenAI Codex | Viết kiểm thử | Kiểm thử phép đổi tọa độ, focal zoom và mock data | Chạy `testDebugUnitTest`; tất cả kiểm thử phải pass trước khi nộp |
 | OpenAI Codex | Giao diện bước 1–4 | `SeatRenderer`, lớp nền phòng chiếu, legend theo hướng màn hình, chip lọc + thông báo không có kết quả | |
+| OpenAI Codex | Hoàn thiện chuyển theme và phân cấp Canvas | Snapshot crossfade khi đổi sáng/tối; giữ camera/filter/lựa chọn; minimap có viền+bóng nhẹ; ghế đã bán chìm hơn, ghế chọn có vòng nhấn; nhãn hướng màn hình khi zoom; nút Tiếp tục chuyển màu 120ms; bổ sung test và golden | |
 | Claude (Claude Code) | Sửa lỗi theo `REVIEW_2.md` và hoàn thiện giao diện theo spec, làm song song với Codex | Sửa crash xoay ngang→dọc; hit-test ưu tiên ghế chứa điểm chạm; giữ hai lần chạm nhanh; bộ lọc kết hợp + "Còn trống"; giao diện tối giản (token, Geist, Lucide, sheet/inspector, nút zoom, popover chú thích); motion; TalkBack; cập nhật kiểm thử, README và `THIRD_PARTY_NOTICES.md`. File chính: `CinemaMapView.kt`, `SeatRenderer.kt`, `SeatHitTester.kt`, `MainActivity.kt`, `CinemaModels.kt`, `CinemaViewModel.kt`, layout dọc/ngang, `res/values/*` | |
 | Claude (Claude Code) | Icon app, thông báo trong app, đánh số ghế, motion | Icon adaptive tự vẽ (màn hình + ghế, nền đỏ nhung); thay Toast hệ thống bằng thẻ thông báo cùng kiểu thẻ "Không có ghế phù hợp"; đánh số VIP (vương miện góc + số) và ghế đôi theo cặp (K1-2); hiệu ứng vào màn, Bottom Sheet và đổi lọc (không dùng skeleton vì dữ liệu là local). Cập nhật kiểm thử và golden ngang sau khi duyệt diff | |
 
