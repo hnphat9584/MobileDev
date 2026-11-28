@@ -1,0 +1,10 @@
+{"prep":[{"op":"tapSeat","id":"F3"},{"op":"tapSeat","id":"A3"},{"op":"tapSeat","id":"J7"},{"op":"tapSeat","id":"J8"},{"op":"tapSeat","id":"H7"},{"op":"drag","from":{"view":"selectionSummary"},"dy":-330,"ms":900,"expect":"sheetExpanded"},{"op":"tapView","view":"filterVipButton"}],
+"steps":[
+ {"op":"wait","ms":1500},
+ {"op":"segment","rotate":"landscape","expect":["orientation=landscape","stateSameAsBefore"]},
+ {"op":"wait","ms":800},
+ {"op":"tapView","view":"selectionPanelButton","expect":"panelExpanded"},
+ {"op":"tapListItem","id":"F3","expect":"transformChanged","after":1400},
+ {"op":"segment","rotate":"portrait","expect":["orientation=portrait","stateSameAsBefore"]},
+ {"op":"wait","ms":2000}
+]}

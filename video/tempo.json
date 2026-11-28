@@ -1,0 +1,6 @@
+{
+  "recordLeadMs": 1000, "tailMs": 1200, "captionHoldMs": 1400,
+  "beforeTapMs": 450, "afterTapMs": 850, "afterGestureMs": 700,
+  "tapHoldMs": 70, "dragMs": 900, "pinchMs": 1400,
+  "easing": "easeInOutCubic", "speed": 1.0
+}

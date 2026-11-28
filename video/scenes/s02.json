@@ -1,0 +1,8 @@
+{"steps":[
+ {"op":"tapView","view":"legendStrip"},
+ {"op":"wait","ms":1800},
+ {"op":"pressBack"},
+ {"op":"tapView","view":"legendButton"},
+ {"op":"wait","ms":2000},
+ {"op":"pressBack"}
+]}

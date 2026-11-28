@@ -1,0 +1,11 @@
+{"steps":[
+ {"op":"pinch","focus":{"seat":"J7"},"factor":1.8,"ms":1400,"after":400},
+ {"op":"pinch","focus":{"seat":"J7"},"factor":1.8,"ms":1600,"expect":"seatFixedOnScreen=J7"},
+ {"op":"pinch","focus":{"seat":"J7"},"factor":3,"ms":1400,"after":200},
+ {"op":"pinch","focus":{"seat":"J7"},"factor":2,"ms":900,"expect":"scaleAtMax"},
+ {"op":"pinch","focus":{"seat":"J7"},"factor":0.3,"ms":1100,"after":200},
+ {"op":"pinch","focus":{"fx":0.5,"fy":0.5},"factor":0.3,"ms":1100,"after":200},
+ {"op":"pinch","focus":{"fx":0.5,"fy":0.5},"factor":0.3,"ms":1100,"expect":"scaleAtMin"},
+ {"op":"pinch","focus":{"seat":"J7"},"factor":2.5,"ms":1400},
+ {"op":"tapScreenLabel"}
+]}

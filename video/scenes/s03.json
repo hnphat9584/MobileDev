@@ -1,0 +1,8 @@
+{"prep":[{"op":"tapView","view":"zoomInButton"},{"op":"tapView","view":"zoomInButton"}],
+"steps":[
+ {"op":"drag","from":{"fx":0.7,"fy":0.5},"dx":-220,"ms":900,"expect":"transformChanged"},
+ {"op":"drag","from":{"fx":0.3,"fy":0.5},"dx":220,"ms":900},
+ {"op":"drag","from":{"fx":0.5,"fy":0.7},"dy":-220,"ms":900},
+ {"op":"drag","from":{"fx":0.5,"fy":0.3},"dy":220,"ms":900},
+ {"op":"drag","from":{"fx":0.1,"fy":0.5},"dx":600,"ms":1100}
+]}

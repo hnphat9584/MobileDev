@@ -1,0 +1,6 @@
+{"steps":[
+ {"op":"wait","ms":800},
+ {"op":"tapView","view":"zoomInButton","expect":"transformChanged"},
+ {"op":"drag","from":{"fx":0.5,"fy":0.75},"dy":-260,"ms":1200},
+ {"op":"drag","from":{"fx":0.5,"fy":0.25},"dy":260,"ms":1200}
+]}

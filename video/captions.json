@@ -1,0 +1,21 @@
+{
+  "checklist": ["Pan", "Pinch-to-Zoom", "Chọn / bỏ chọn", "Bottom Sheet", "Đồng bộ hai chiều", "Bộ lọc", "Reset View", "Giữ trạng thái khi xoay"],
+  "outro": ["Cinema Spatial Map", "<HỌ TÊN> · <MSSV>", "<LINK GITHUB>"],
+  "order": ["s00", "s01", "s02", "s03", "s04", "s05", "s06", "s07", "s08", "s09", "s10", "s11"],
+  "optional": ["s11"],
+  "scenes": {
+    "s00": {"title": "Cinema Spatial Map", "sub": ["Sơ đồ phòng chiếu tương tác", "Android · Kotlin"], "checklistDone": 0, "tags": ["zoom"], "chapter": "Mở đầu"},
+    "s01": {"title": "182 ghế, một Canvas", "sub": ["75 thường · 75 VIP · 32 ghế đôi", "Có lối đi và nhãn khu"], "checklistDone": 0, "tags": ["pan"], "chapter": "Sơ đồ trên một Canvas"},
+    "s02": {"title": "Chú thích", "sub": ["Trống · Đang chọn · Đã đặt · Bị khoá", "Phân biệt bằng cả hình và icon"], "checklistDone": 0, "tags": [], "chapter": "Chú thích trạng thái"},
+    "s03": {"title": "Pan một ngón", "sub": ["Có giới hạn biên", "Sơ đồ không bị kéo khỏi màn hình"], "checklistDone": 1, "tags": ["pan"], "chapter": "Pan có giới hạn biên"},
+    "s04": {"title": "Pinch-to-Zoom", "sub": ["Phóng quanh tâm hai ngón", "Có giới hạn nhỏ nhất và lớn nhất"], "checklistDone": 2, "tags": ["zoom"], "chapter": "Pinch-to-Zoom"},
+    "s05": {"title": "Chạm chọn / bỏ chọn", "sub": ["Hit-testing đúng sau Pan và Zoom", "Kể cả khi chạm sát mép ghế", "Ghế đã đặt không chọn được"], "checklistDone": 3, "tags": ["select"], "chapter": "Chọn và bỏ chọn ghế"},
+    "s06": {"title": "Bottom Sheet", "sub": ["Thu gọn: số ghế và tổng tiền", "Mở rộng: danh sách cuộn được", "Cao tối đa 60%, vẫn thấy sơ đồ"], "checklistDone": 4, "tags": ["sheet"], "chapter": "Bottom Sheet"},
+    "s07": {"title": "Đồng bộ hai chiều", "sub": ["Sơ đồ và danh sách", "dùng chung một nguồn trạng thái"], "checklistDone": 5, "tags": ["sync"], "chapter": "Đồng bộ hai chiều"},
+    "s08": {"title": "Bộ lọc kết hợp", "sub": ["Ghế không khớp được làm mờ", "Báo khi không có kết quả", "Lọc không xoá ghế đã chọn"], "checklistDone": 6, "tags": ["filter"], "chapter": "Bộ lọc kết hợp"},
+    "s09": {"title": "Reset View", "sub": ["Về góc nhìn mặc định mượt mà", "Giữ bộ lọc và ghế đã chọn"], "checklistDone": 7, "tags": ["reset"], "chapter": "Reset View"},
+    "s10": {"title": "Giữ trạng thái khi xoay", "sub": ["Ghế, bộ lọc và panel được giữ", "Màn ngang: panel bên phải"], "checklistDone": 8, "tickSeg": "c", "tags": ["rotate", "sync"], "chapter": "Xoay màn hình"},
+    "s11": {"title": "Giao diện sáng / tối", "sub": ["Góc nhìn và ghế chọn giữ nguyên"], "checklistDone": 8, "tags": [], "chapter": "Giao diện sáng / tối"}
+  },
+  "labels": {"landscape": "Xoay ngang", "portrait": "Xoay dọc", "outroChapter": "Kết"}
+}

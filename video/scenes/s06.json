@@ -1,0 +1,7 @@
+{"prep":[{"op":"tapSeat","id":"A3"},{"op":"tapSeat","id":"C8"},{"op":"tapSeat","id":"F3"},{"op":"tapSeat","id":"H7"},{"op":"tapSeat","id":"J7"},{"op":"tapSeat","id":"J8"}],
+"steps":[
+ {"op":"drag","from":{"view":"selectionSummary"},"dy":-330,"ms":900,"expect":["sheetExpanded","sheetHeight<=0.6"]},
+ {"op":"drag","from":{"view":"selectionScroll"},"dy":-160,"ms":900},
+ {"op":"wait","ms":800},
+ {"op":"drag","from":{"view":"selectionSummary"},"dy":330,"ms":900,"expect":"sheetCollapsed"}
+]}

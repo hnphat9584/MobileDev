@@ -1,0 +1,10 @@
+{"prep":[{"op":"tapSeat","id":"F3"},{"op":"tapSeat","id":"A3"},{"op":"tapSeat","id":"J7"}],
+"steps":[
+ {"op":"tapView","view":"filterVipButton","expect":["filter=VIP","transformSame","selectedCount=3"]},
+ {"op":"tapView","view":"filterStandardButton","expect":["filter=VIP,STANDARD","transformSame"]},
+ {"op":"tapView","view":"availableOnlySwitch","expect":["availableOnly=true","transformSame","selectedCount=3"],"after":1500},
+ {"op":"tapView","view":"filterVipButton","expect":"filter=STANDARD"},
+ {"op":"tapView","view":"filterStandardButton","expect":"filter=none"},
+ {"op":"tapView","view":"filterCoupleButton","expect":["filter=COUPLE","emptyState=visible","selectedCount=3","transformSame"],"after":1800},
+ {"op":"tapView","view":"clearFilterButton","expect":["filter=none","availableOnly=false","emptyState=gone","selectedCount=3"],"after":1200}
+]}

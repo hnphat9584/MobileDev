@@ -1,0 +1,5 @@
+{"prep":[{"op":"tapSeat","id":"F3"},{"op":"tapSeat","id":"A3"},{"op":"tapSeat","id":"J7"},{"op":"tapView","view":"filterVipButton"},{"op":"pinch","focus":{"seat":"J7"},"factor":2,"ms":1000},{"op":"drag","from":{"fx":0.4,"fy":0.5},"dx":60,"dy":-40,"ms":600}],
+"steps":[
+ {"op":"wait","ms":500,"expect":["notDefault","resetEnabled"]},
+ {"op":"tapView","view":"resetButton","expect":["atDefault","resetDisabled","stateSameAsBefore"],"after":1500}
+]}

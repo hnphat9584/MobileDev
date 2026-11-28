@@ -1,0 +1,4 @@
+{"prep":[{"op":"tapSeat","id":"F3"},{"op":"tapSeat","id":"A3"},{"op":"pinch","focus":{"seat":"F3"},"factor":1.6,"ms":1000}],
+"steps":[
+ {"op":"tapView","view":"themeToggleButton","expect":["stateSameAsBefore","transformSame"],"after":2000}
+]}
