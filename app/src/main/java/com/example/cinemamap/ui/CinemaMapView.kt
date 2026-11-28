@@ -8,8 +8,10 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Bundle
 import android.util.AttributeSet
@@ -132,6 +134,9 @@ class CinemaMapView @JvmOverloads constructor(
     private val colorTextSecondary = ContextCompat.getColor(context, R.color.text_secondary)
     private val colorAccent =
         MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0)
+    private val isDarkTheme =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
     private val seatRenderer = SeatRenderer(context)
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -145,6 +150,16 @@ class CinemaMapView @JvmOverloads constructor(
         color = colorAccent
         strokeWidth = 4f
         strokeCap = Paint.Cap.ROUND
+    }
+    private val lightConePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = RadialGradient(
+            SCREEN_CENTER,
+            SCREEN_BASELINE,
+            LIGHT_CONE_RADIUS,
+            ColorUtils.setAlphaComponent(colorAccent, LIGHT_CONE_ALPHA),
+            ColorUtils.setAlphaComponent(colorAccent, 0),
+            Shader.TileMode.CLAMP,
+        )
     }
     private val labelTypeface: Typeface = try {
         ResourcesCompat.getFont(context, R.font.geist_regular) ?: Typeface.DEFAULT
@@ -551,6 +566,12 @@ class CinemaMapView @JvmOverloads constructor(
     }
 
     private fun drawRoom(canvas: Canvas) {
+        if (isDarkTheme) {
+            canvas.withSave {
+                clipRect(roomBounds.left, SCREEN_BASELINE, roomBounds.right, roomBounds.bottom)
+                drawCircle(SCREEN_CENTER, SCREEN_BASELINE, LIGHT_CONE_RADIUS, lightConePaint)
+            }
+        }
         fillPaint.color = colorSunken
         canvas.drawRoundRect(vipZoneRect, ZONE_RADIUS, ZONE_RADIUS, fillPaint)
         canvas.drawRoundRect(coupleZoneRect, ZONE_RADIUS, ZONE_RADIUS, fillPaint)
@@ -1068,6 +1089,8 @@ class CinemaMapView @JvmOverloads constructor(
         const val SCREEN_BASELINE = 44f
         private const val SCREEN_REVEAL_Y_DP = 24f
         private const val SCREEN_DIRECTION_VIRTUAL_ID = Int.MAX_VALUE
+        private const val LIGHT_CONE_RADIUS = 330f
+        private const val LIGHT_CONE_ALPHA = 18
         const val SCREEN_CURVE = 16f
         const val SCREEN_LABEL_BASELINE = 68f
         const val ROW_LABEL_LEFT = 30f
