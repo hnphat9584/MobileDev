@@ -107,6 +107,18 @@
     </style>
 
     <!-- Independent level_1 circular surface for map camera controls. -->
+    <!-- Round light/dark toggle in the header: a hairline circle so it reads as a switch. -->
+    <style name="Widget.Cinema.ThemeToggle" parent="Widget.Cinema.IconButton">
+        <item name="strokeColor">@color/border_subtle</item>
+        <item name="strokeWidth">@dimen/stroke_hairline</item>
+        <item name="cornerRadius">@dimen/radius_full</item>
+        <!-- 40dp visible circle inside the 48dp touch target. -->
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="android:insetLeft">4dp</item>
+        <item name="android:insetRight">4dp</item>
+    </style>
+
     <style name="Widget.Cinema.ZoomButton" parent="Widget.Cinema.IconButton">
         <item name="backgroundTint">@color/surface_raised</item>
         <item name="strokeColor">@color/border_subtle</item>

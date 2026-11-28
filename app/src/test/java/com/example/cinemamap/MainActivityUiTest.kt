@@ -1,9 +1,11 @@
 package com.example.cinemamap
 
+import android.content.Context
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
@@ -22,6 +24,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.cinemamap.model.Point2
 import com.example.cinemamap.ui.CinemaMapView
+import com.example.cinemamap.ui.ThemePreference
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import org.hamcrest.Matchers.containsString
 import org.junit.After
@@ -108,6 +111,35 @@ class MainActivityUiTest {
         onView(withId(R.id.availableOnlySwitch)).check(matches(isChecked()))
         onView(withId(R.id.activeFilterText))
             .check(matches(withText("Thường, VIP, Còn trống ·")))
+    }
+
+    @Test
+    fun `theme toggle switches to dark, keeps the selection and is remembered`() {
+        try {
+            onView(withContentDescription("Chuyển sang giao diện tối")).check(matches(isDisplayed()))
+            onView(withId(R.id.suggestPairButton)).perform(click())
+
+            onView(withId(R.id.themeToggleButton)).perform(click())
+            idle()
+
+            scenario.onActivity { activity ->
+                assertTrue(ThemePreference.isNight(activity))
+            }
+            onView(withContentDescription("Chuyển sang giao diện sáng")).check(matches(isDisplayed()))
+            onView(withId(R.id.selectionSummary)).check(matches(withText("2 ghế")))
+            assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppCompatDelegate.getDefaultNightMode())
+
+            // A new launch reads the stored choice back.
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+            scenario.recreate()
+            idle()
+            assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppCompatDelegate.getDefaultNightMode())
+        } finally {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+            RuntimeEnvironment.getApplication()
+                .getSharedPreferences("cinema_prefs", Context.MODE_PRIVATE)
+                .edit().clear().commit()
+        }
     }
 
     @Test

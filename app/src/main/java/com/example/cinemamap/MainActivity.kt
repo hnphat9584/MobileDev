@@ -39,6 +39,7 @@ import com.example.cinemamap.ui.CinemaUiState
 import com.example.cinemamap.ui.CinemaViewModel
 import com.example.cinemamap.ui.SeatRenderState
 import com.example.cinemamap.ui.SeatSwatchView
+import com.example.cinemamap.ui.ThemePreference
 import com.example.cinemamap.ui.toSelectionPresentation
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
@@ -92,6 +93,7 @@ class MainActivity : AppCompatActivity() {
     private var renderedSelectionIds: Set<String> = emptySet()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemePreference.applySaved(this)
         super.onCreate(savedInstanceState)
         selectionPanelExpanded =
             savedInstanceState?.getBoolean(KEY_SELECTION_PANEL_EXPANDED) ?: false
@@ -317,6 +319,7 @@ class MainActivity : AppCompatActivity() {
             onBackPressedDispatcher.onBackPressed()
         }
         findViewById<View>(R.id.legendButton).setOnClickListener(::showLegendPopover)
+        configureThemeToggle()
 
         cinemaMap.onSeatTapped = ::handleSeatTap
         cinemaMap.onOverviewSeatFocused = { seat ->
@@ -383,6 +386,29 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.closeSelectionPanelButton)?.setOnClickListener {
             setSelectionPanelExpanded(false, animate = true)
+        }
+    }
+
+    /**
+     * Round sun/moon toggle in the header. It shows what a tap switches to (moon in light mode,
+     * sun in dark mode). The icon turns a quarter and fades (160ms) before the theme changes; the
+     * activity is then recreated, and selection, filter and sheet state survive like on rotation.
+     */
+    private fun configureThemeToggle() {
+        val toggle = findViewById<MaterialButton>(R.id.themeToggleButton)
+        val night = ThemePreference.isNight(this)
+        toggle.setIconResource(if (night) R.drawable.ic_lucide_sun else R.drawable.ic_lucide_moon)
+        toggle.contentDescription =
+            getString(if (night) R.string.switch_to_light else R.string.switch_to_dark)
+        toggle.setOnClickListener {
+            toggle.isEnabled = false
+            if (ValueAnimator.areAnimatorsEnabled()) {
+                toggle.animate().rotation(THEME_ICON_TURN).alpha(0f).setDuration(POP_DURATION_MS)
+                    .withEndAction { ThemePreference.toggle(this) }
+                    .start()
+            } else {
+                ThemePreference.toggle(this)
+            }
         }
     }
 
@@ -722,5 +748,6 @@ class MainActivity : AppCompatActivity() {
         const val SELECTION_FADE_MS = 120L
         const val ENTRANCE_MS = 240L
         const val ENTRANCE_STAGGER_MS = 60L
+        const val THEME_ICON_TURN = 90f
     }
 }

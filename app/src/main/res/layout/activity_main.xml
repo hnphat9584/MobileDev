@@ -60,6 +60,14 @@
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/themeToggleButton"
+                style="@style/Widget.Cinema.ThemeToggle"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:contentDescription="@string/switch_to_dark"
+                app:icon="@drawable/ic_lucide_moon" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/legendButton"
                 style="@style/Widget.Cinema.IconButton"
                 android:layout_width="@dimen/touch_target"

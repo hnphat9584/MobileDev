@@ -33,6 +33,8 @@
 
     <!-- Legend. -->
     <string name="show_legend">Mở chú thích</string>
+    <string name="switch_to_dark">Chuyển sang giao diện tối</string>
+    <string name="switch_to_light">Chuyển sang giao diện sáng</string>
     <string name="legend_types">Loại ghế</string>
     <string name="legend_states">Trạng thái</string>
     <string name="legend_standard">Thường</string>

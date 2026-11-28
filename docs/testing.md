@@ -60,6 +60,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
 - Seat IDs remain unique and all geometry remains inside world bounds.
 - Combined filter: seat types are ORed, "Còn trống" is ANDed. The sold-out couple zone makes "Đôi + Còn trống" a zero-result filter that shows the no-result state.
 - Selection and filters restore from `SavedStateHandle`.
+- The header sun/moon toggle switches light/dark, keeps selection and filter (activity
+  recreation), and the choice is restored on the next launch.
 - Clearing the filter keeps the selection.
 - Applying, removing, or combining filters never changes the current map transform in portrait or
   landscape; a user inspecting the couple-seat zone remains at the same zoom and pan position.
