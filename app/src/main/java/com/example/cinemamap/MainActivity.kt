@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Bitmap
 import android.graphics.drawable.ColorDrawable
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -23,6 +24,7 @@ import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.animation.doOnEnd
 import androidx.core.view.drawToBitmap
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -98,6 +100,7 @@ class MainActivity : AppCompatActivity() {
     private var hasRendered = false
     private var filterLineShown = false
     private var renderedSelectionIds: Set<String> = emptySet()
+    private var continueButtonAnimator: ValueAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemePreference.applySaved(this)
@@ -684,7 +687,7 @@ class MainActivity : AppCompatActivity() {
         selectionTotalValue.text = totalText
         selectionTotalValue.isVisible = selectedSeats.isNotEmpty()
         suggestPairButton.isVisible = presentation.showPairSuggestion
-        continueButton.isEnabled = presentation.canContinue
+        updateContinueButtonEnabled(presentation.canContinue)
 
         selectionPanelButton?.apply {
             text = resources.getQuantityString(
@@ -706,6 +709,41 @@ class MainActivity : AppCompatActivity() {
         view.animate().cancel()
         view.alpha = 0f
         view.animate().alpha(1f).setDuration(SELECTION_FADE_MS).start()
+    }
+
+    private fun updateContinueButtonEnabled(enabled: Boolean) {
+        val wasEnabled = continueButton.isEnabled
+        if (wasEnabled == enabled) return
+        val tint = continueButton.backgroundTintList
+        val textColors = continueButton.textColors
+        continueButton.isEnabled = enabled
+        continueButtonAnimator?.cancel()
+        if (!hasRendered || !enabled || !ValueAnimator.areAnimatorsEnabled() || tint == null) return
+
+        val disabledState = intArrayOf(-android.R.attr.state_enabled)
+        val enabledState = intArrayOf(android.R.attr.state_enabled)
+        val backgroundFrom = tint.getColorForState(disabledState, tint.defaultColor)
+        val backgroundTo = tint.getColorForState(enabledState, tint.defaultColor)
+        val textFrom = textColors.getColorForState(disabledState, textColors.defaultColor)
+        val textTo = textColors.getColorForState(enabledState, textColors.defaultColor)
+        continueButtonAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = SELECTION_FADE_MS
+            addUpdateListener { animator ->
+                val fraction = animator.animatedFraction
+                continueButton.backgroundTintList = ColorStateList.valueOf(
+                    androidx.core.graphics.ColorUtils.blendARGB(backgroundFrom, backgroundTo, fraction),
+                )
+                continueButton.setTextColor(
+                    androidx.core.graphics.ColorUtils.blendARGB(textFrom, textTo, fraction),
+                )
+            }
+            doOnEnd {
+                continueButton.backgroundTintList = tint
+                continueButton.setTextColor(textColors)
+                continueButtonAnimator = null
+            }
+            start()
+        }
     }
 
     /** motion_pop: fade + scale 0.96 to 1 over 160ms. */
