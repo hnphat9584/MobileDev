@@ -37,4 +37,5 @@
     <dimen name="notice_max_text_width">220dp</dimen>
     <dimen name="seat_swatch">24dp</dimen>
     <dimen name="legend_strip_height">32dp</dimen>
+    <dimen name="legend_landscape_width">168dp</dimen>
 </resources>

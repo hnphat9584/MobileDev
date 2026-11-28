@@ -63,6 +63,7 @@ class CinemaMapView @JvmOverloads constructor(
     var onOverviewSeatFocused: ((Seat) -> Unit)? = null
     var onTransformInteractionStarted: (() -> Unit)? = null
     var onTransformStateChanged: ((Boolean) -> Unit)? = null
+    var onOverviewOrWiderChanged: ((Boolean) -> Unit)? = null
 
     private var seats: List<Seat> = emptyList()
     private var selectedIds: Set<String> = emptySet()
@@ -234,6 +235,7 @@ class CinemaMapView @JvmOverloads constructor(
     }
     private var screenDirectionAlpha = 0f
     private var screenDirectionShown = false
+    private var lastReportedOverviewOrWider: Boolean? = null
     private val screenDirectionAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = DIRECTION_FADE_MS
         interpolator = LinearInterpolator()
@@ -430,6 +432,9 @@ class CinemaMapView @JvmOverloads constructor(
             abs(scale - defaultScale) < SCALE_EPSILON &&
             abs(offsetX - defaultOffsetX) < OFFSET_EPSILON &&
             abs(offsetY - defaultOffsetY) < OFFSET_EPSILON
+
+    internal val isOverviewOrWider: Boolean
+        get() = transformInitialized && scale <= defaultScale + SCALE_EPSILON
 
     internal val debugTransform: Triple<Float, Float, Float>
         get() = Triple(scale, offsetX, offsetY)
@@ -881,6 +886,11 @@ class CinemaMapView @JvmOverloads constructor(
         if (force || lastReportedTransformState != transformed) {
             lastReportedTransformState = transformed
             onTransformStateChanged?.invoke(transformed)
+        }
+        val overviewOrWider = isOverviewOrWider
+        if (force || lastReportedOverviewOrWider != overviewOrWider) {
+            lastReportedOverviewOrWider = overviewOrWider
+            onOverviewOrWiderChanged?.invoke(overviewOrWider)
         }
     }
 

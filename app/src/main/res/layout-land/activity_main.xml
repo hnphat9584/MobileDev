@@ -108,6 +108,16 @@
 
             <include layout="@layout/view_seat_notice" />
 
+            <com.example.cinemamap.ui.SeatLegendView
+                android:id="@+id/legendStrip"
+                android:layout_width="@dimen/legend_landscape_width"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="@dimen/space_4"
+                android:layout_marginTop="140dp"
+                android:minHeight="@dimen/legend_strip_height"
+                app:legendMode="strip" />
+
             <include
                 layout="@layout/view_zoom_controls"
                 android:layout_width="@dimen/touch_target"

@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity() {
     private var sheetBottomInset = 0
     private var systemTopInset = 0
     private var sheetSlideOffset = 0f
-    private var mapTransformed = false
+    private var mapOverviewOrWider = true
     private var mapCoveredBottom = 0
     private var cinemaMapRightInset = 0
     private var hasRendered = false
@@ -287,12 +287,16 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * The compact status legend floats over the bottom of the map. It is shown on the overview,
-     * where that area is empty, and fades out while the map is zoomed/panned or the sheet rises,
+     * where that area is empty, and fades out while the map is zoomed in or the sheet rises,
      * so it never sits on top of seats. The full legend stays one tap away (info button).
      */
     private fun updateLegendStrip(animate: Boolean) {
         val strip = legendStrip ?: return
-        val target = if (mapTransformed) 0f else (1f - sheetSlideOffset * 2f).coerceIn(0f, 1f)
+        val target = if (mapOverviewOrWider) {
+            (1f - sheetSlideOffset * 2f).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
         strip.animate().cancel()
         if (animate && ValueAnimator.areAnimatorsEnabled()) {
             strip.animate().alpha(target).setDuration(LEGEND_FADE_MS).start()
@@ -331,6 +335,10 @@ class MainActivity : AppCompatActivity() {
             onBackPressedDispatcher.onBackPressed()
         }
         findViewById<View>(R.id.legendButton).setOnClickListener(::showLegendPopover)
+        legendStrip?.apply {
+            contentDescription = getString(R.string.view_seat_legend)
+            setOnClickListener(::showLegendPopover)
+        }
         configureThemeToggle()
 
         cinemaMap.onSeatTapped = ::handleSeatTap
@@ -339,7 +347,9 @@ class MainActivity : AppCompatActivity() {
         }
         cinemaMap.onTransformStateChanged = { transformed ->
             resetButton.isEnabled = transformed
-            mapTransformed = transformed
+        }
+        cinemaMap.onOverviewOrWiderChanged = { overviewOrWider ->
+            mapOverviewOrWider = overviewOrWider
             updateLegendStrip(animate = true)
         }
 

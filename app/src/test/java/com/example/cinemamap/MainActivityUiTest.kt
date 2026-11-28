@@ -257,6 +257,29 @@ class MainActivityUiTest {
     }
 
     @Test
+    fun `portrait legend follows overview scale and opens the full legend`() {
+        assertLegendScaleBehavior()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
+    fun `landscape legend follows overview scale and opens the full legend`() {
+        assertLegendScaleBehavior()
+    }
+
+    @Test
+    fun `portrait legend hides when the sheet reaches half height`() {
+        scenario.onActivity { activity ->
+            val sheet = activity.findViewById<View>(R.id.bottomSheet)
+            BottomSheetBehavior.from(sheet).state = BottomSheetBehavior.STATE_HALF_EXPANDED
+        }
+        idle()
+        scenario.onActivity { activity ->
+            assertEquals(0f, activity.findViewById<View>(R.id.legendStrip).alpha, 0.01f)
+        }
+    }
+
+    @Test
     @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
     fun `landscape screen direction reveals the screen without selecting a seat`() {
         assertScreenDirectionInteraction()
@@ -382,6 +405,7 @@ class MainActivityUiTest {
         idle()
         onView(withId(R.id.selectionPanelContainer)).check(matches(withEffectiveVisibility(GONE)))
         onView(withId(R.id.selectionPanelButton)).check(matches(withText(containsString("2 ghế"))))
+        onView(withId(R.id.legendStrip)).check(matches(isDisplayed()))
 
         onView(withId(R.id.resetButton)).perform(click())
         idle()
@@ -411,6 +435,7 @@ class MainActivityUiTest {
         idle()
         onView(withId(R.id.suggestPairButton)).perform(click())
         onView(withId(R.id.selectionSummary)).check(matches(withText("2 ghế")))
+        onView(withId(R.id.legendStrip)).check(matches(isDisplayed()))
 
         RuntimeEnvironment.setQualifiers("w400dp-h800dp-port-xxhdpi")
         scenario.recreate()
@@ -426,6 +451,7 @@ class MainActivityUiTest {
 
         onView(withId(R.id.filterVipButton)).check(matches(isChecked()))
         onView(withId(R.id.selectionPanelContainer)).check(matches(isDisplayed()))
+        onView(withId(R.id.legendStrip)).check(matches(isDisplayed()))
     }
 
     private fun idle() {
@@ -459,6 +485,35 @@ class MainActivityUiTest {
         idle()
         assertTransformEquals(expected)
         onView(withId(R.id.resetButton)).check(matches(isEnabled()))
+    }
+
+    private fun assertLegendScaleBehavior() {
+        onView(withId(R.id.legendStrip)).check(matches(isDisplayed()))
+        onView(withId(R.id.legendStrip))
+            .check(matches(withContentDescription("Xem chú giải ghế")))
+
+        onView(withId(R.id.zoomInButton)).perform(click())
+        idle()
+        scenario.onActivity { activity ->
+            assertEquals(0f, activity.findViewById<View>(R.id.legendStrip).alpha, 0.01f)
+        }
+
+        onView(withId(R.id.zoomOutButton)).perform(click())
+        idle()
+        onView(withId(R.id.zoomOutButton)).perform(click())
+        idle()
+        scenario.onActivity { activity ->
+            val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
+            assertTrue(map.isOverviewOrWider)
+            assertEquals(1f, activity.findViewById<View>(R.id.legendStrip).alpha, 0.01f)
+        }
+
+        onView(withId(R.id.resetButton)).perform(click())
+        idle()
+        onView(withId(R.id.legendStrip)).check(matches(isDisplayed()))
+        onView(withId(R.id.legendStrip)).perform(click())
+        idle()
+        onView(withId(R.id.legendPopover)).check(matches(isDisplayed()))
     }
 
     private fun assertTransformEquals(expected: Triple<Float, Float, Float>) {
