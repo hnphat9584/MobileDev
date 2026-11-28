@@ -7,6 +7,13 @@ import org.junit.Test
 
 class CoordinateMathTest {
     @Test
+    fun `screen reveal offset places baseline at requested screen position`() {
+        val offset = CoordinateMath.offsetForWorldYAtScreenY(44f, 2.5f, 72f)
+
+        assertEquals(72f, 44f * 2.5f + offset, 0.001f)
+    }
+
+    @Test
     fun `screen direction appears only after baseline moves above viewport`() {
         assertEquals(false, CoordinateMath.isAboveViewport(44f, 2f, -80f))
         assertEquals(true, CoordinateMath.isAboveViewport(44f, 2f, -90f))

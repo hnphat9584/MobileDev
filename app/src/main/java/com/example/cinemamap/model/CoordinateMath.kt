@@ -3,6 +3,9 @@ package com.example.cinemamap.model
 data class Point2(val x: Float, val y: Float)
 
 object CoordinateMath {
+    fun offsetForWorldYAtScreenY(worldY: Float, scale: Float, screenY: Float): Float =
+        screenY - worldY * scale
+
     fun isAboveViewport(worldY: Float, scale: Float, offsetY: Float): Boolean =
         worldY * scale + offsetY < 0f
 

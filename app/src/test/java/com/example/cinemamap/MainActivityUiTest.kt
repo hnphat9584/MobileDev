@@ -252,6 +252,17 @@ class MainActivityUiTest {
     }
 
     @Test
+    fun `portrait screen direction reveals the screen without selecting a seat`() {
+        assertScreenDirectionInteraction()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
+    fun `landscape screen direction reveals the screen without selecting a seat`() {
+        assertScreenDirectionInteraction()
+    }
+
+    @Test
     fun `portrait filter changes preserve the current map transform`() {
         assertFilterChangesPreserveTransform()
     }
@@ -457,6 +468,35 @@ class MainActivityUiTest {
             assertEquals(expected.second, actual.second, TRANSFORM_TOLERANCE_PX)
             assertEquals(expected.third, actual.third, TRANSFORM_TOLERANCE_PX)
         }
+    }
+
+    private fun assertScreenDirectionInteraction() {
+        var focusedScale = 0f
+        scenario.onActivity { activity ->
+            activity.findViewById<CinemaMapView>(R.id.cinemaMap).focusOnSeat("E8")
+        }
+        idle()
+        scenario.onActivity { activity ->
+            val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
+            focusedScale = map.debugTransform.first
+            assertTrue(map.debugScreenDirectionAlpha > 0.5f)
+            assertTrue(map.debugScreenDirectionTextSize >= 12f * activity.resources.displayMetrics.density)
+            tap(map, Point2(map.debugScreenDirectionRect.centerX(), map.debugScreenDirectionRect.centerY()), 0L)
+        }
+        idle()
+        scenario.onActivity { activity ->
+            val map = activity.findViewById<CinemaMapView>(R.id.cinemaMap)
+            assertEquals(focusedScale, map.debugTransform.first, TRANSFORM_TOLERANCE_PX)
+            assertTrue(map.debugScreenBaselineY >= 0f)
+            assertTrue(map.debugScreenDirectionAlpha <= 0.5f)
+            tap(map, map.screenPointInSeat("E8", 0.5f, 0.5f)!!, 100L)
+        }
+        idle()
+        onView(withId(R.id.selectionDetail)).check(matches(withText("E8")))
+
+        onView(withId(R.id.resetButton)).perform(click())
+        idle()
+        onView(withId(R.id.selectionDetail)).check(matches(withText("E8")))
     }
 
     private fun tap(view: View, point: Point2, downTime: Long) {

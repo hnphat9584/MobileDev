@@ -94,7 +94,7 @@ class MainActivityScreenshotTest {
             onView(withId(R.id.filterVipButton)).perform(click())
             scenario.onActivity { activity ->
                 activity.findViewById<com.example.cinemamap.ui.CinemaMapView>(R.id.cinemaMap)
-                    .focusOnSeat("M9-10")
+                    .focusOnSeat("E8")
             }
             settle(scenario)
             onView(isRoot()).captureRoboImage()

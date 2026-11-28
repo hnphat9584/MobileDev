@@ -156,6 +156,12 @@ class CinemaMapView @JvmOverloads constructor(
         textSize = CANVAS_LABEL_SIZE * fontScale
         typeface = labelTypeface
     }
+    private val screenDirectionTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = colorTextSecondary
+        textAlign = Paint.Align.LEFT
+        textSize = 12f * resources.displayMetrics.scaledDensity
+        typeface = labelTypeface
+    }
     private val screenDirectionIcon = PathParser.createPathFromPathData(LucidePaths.CHEVRON_UP).apply {
         val iconScale = DIRECTION_ICON_SIZE * density / 24f
         transform(Matrix().apply { setScale(iconScale, iconScale) })
@@ -279,7 +285,7 @@ class CinemaMapView @JvmOverloads constructor(
         object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean {
                 cancelCamera()
-                pressedSeatId = if (screenDirectionAlpha > 0f && screenDirectionRect.contains(e.x, e.y)) {
+                pressedSeatId = if (isScreenDirectionInteractive && screenDirectionRect.contains(e.x, e.y)) {
                     null
                 } else {
                     findSeatAt(e.x, e.y)?.id
@@ -311,7 +317,10 @@ class CinemaMapView @JvmOverloads constructor(
                     resetView()
                     return true
                 }
-                if (screenDirectionAlpha > 0f && screenDirectionRect.contains(e.x, e.y)) return true
+                if (isScreenDirectionInteractive && screenDirectionRect.contains(e.x, e.y)) {
+                    revealScreen()
+                    return true
+                }
                 findSeatAt(e.x, e.y)?.let(::activateSeat)
                 return true
             }
@@ -361,6 +370,7 @@ class CinemaMapView @JvmOverloads constructor(
         val worldCenterY = (visibleHeight / 2f - offsetY) / scale
         insetRight = right.toFloat()
         insetBottom = bottom.toFloat()
+        updateScreenDirectionBounds()
         if (width > 0 && height > 0) {
             calculateDefaultTransform(width, height)
             if (wasAtDefault) {
@@ -378,6 +388,16 @@ class CinemaMapView @JvmOverloads constructor(
     /** Reset View: animates back to the overview. Never touches filter or selection state. */
     fun resetView() {
         animateCameraTo(defaultScale, defaultOffsetX, defaultOffsetY)
+    }
+
+    private fun revealScreen() {
+        onTransformInteractionStarted?.invoke()
+        val targetOffsetY = CoordinateMath.offsetForWorldYAtScreenY(
+            SCREEN_BASELINE,
+            scale,
+            SCREEN_REVEAL_Y_DP * density,
+        )
+        animateCameraTo(scale, offsetX, targetOffsetY)
     }
 
     fun zoomIn() = zoomBy(BUTTON_ZOOM_FACTOR)
@@ -413,6 +433,18 @@ class CinemaMapView @JvmOverloads constructor(
 
     internal val debugTransform: Triple<Float, Float, Float>
         get() = Triple(scale, offsetX, offsetY)
+
+    internal val debugScreenDirectionRect: RectF
+        get() = RectF(screenDirectionRect)
+
+    internal val debugScreenDirectionAlpha: Float
+        get() = screenDirectionAlpha
+
+    internal val debugScreenDirectionTextSize: Float
+        get() = screenDirectionTextPaint.textSize
+
+    internal val debugScreenBaselineY: Float
+        get() = SCREEN_BASELINE * scale + offsetY
 
     /** Restores a camera captured before an activity recreation once this view has dimensions. */
     internal fun restoreTransform(transform: Triple<Float, Float, Float>) {
@@ -459,6 +491,7 @@ class CinemaMapView @JvmOverloads constructor(
         }
         transformInitialized = true
         updateMinimapBounds()
+        updateScreenDirectionBounds()
         onTransformChanged(force = true)
     }
 
@@ -483,14 +516,10 @@ class CinemaMapView @JvmOverloads constructor(
     }
 
     private fun drawScreenDirection(canvas: Canvas) {
-        val textWidth = mapLabelPaint.measureText(screenLabel)
         val horizontalPadding = 8f * density
         val gap = 4f * density
-        val height = 32f * density
         val iconSize = DIRECTION_ICON_SIZE * density
-        val width = horizontalPadding * 2f + iconSize + gap + textWidth
-        val left = (visibleWidth - width) / 2f
-        screenDirectionRect.set(left, 8f * density, left + width, 8f * density + height)
+        val left = screenDirectionRect.left
         fillPaint.color = colorRaised
         fillPaint.alpha = (screenDirectionAlpha * 255).toInt()
         canvas.drawRoundRect(screenDirectionRect, 12f * density, 12f * density, fillPaint)
@@ -503,16 +532,15 @@ class CinemaMapView @JvmOverloads constructor(
             screenDirectionIconPaint.alpha = fillPaint.alpha
             drawPath(screenDirectionIcon, screenDirectionIconPaint)
         }
-        mapLabelPaint.alpha = fillPaint.alpha
-        mapLabelPaint.textAlign = Paint.Align.LEFT
+        screenDirectionTextPaint.alpha = fillPaint.alpha
         canvas.drawText(
             screenLabel,
             left + horizontalPadding + iconSize + gap,
-            screenDirectionRect.centerY() - (mapLabelPaint.ascent() + mapLabelPaint.descent()) / 2f,
-            mapLabelPaint,
+            screenDirectionRect.centerY() -
+                (screenDirectionTextPaint.ascent() + screenDirectionTextPaint.descent()) / 2f,
+            screenDirectionTextPaint,
         )
-        mapLabelPaint.textAlign = Paint.Align.CENTER
-        mapLabelPaint.alpha = 255
+        screenDirectionTextPaint.alpha = 255
         fillPaint.alpha = 255
         strokePaint.alpha = 255
     }
@@ -677,6 +705,9 @@ class CinemaMapView @JvmOverloads constructor(
 
     private val animationsEnabled: Boolean
         get() = ValueAnimator.areAnimatorsEnabled()
+
+    private val isScreenDirectionInteractive: Boolean
+        get() = screenDirectionAlpha > 0.5f
 
     private fun findSeatAt(screenX: Float, screenY: Float): Seat? {
         val world = CoordinateMath.screenToWorld(
@@ -861,6 +892,23 @@ class CinemaMapView @JvmOverloads constructor(
         minimapRect.set(left, top, left + miniWidth, top + miniHeight)
     }
 
+    private fun updateScreenDirectionBounds() {
+        val horizontalPadding = 8f * density
+        val gap = 4f * density
+        val width = horizontalPadding * 2f + DIRECTION_ICON_SIZE * density + gap +
+            screenDirectionTextPaint.measureText(screenLabel)
+        val height = 32f * density
+        val edge = 8f * density
+        var left = (visibleWidth - width) / 2f
+        val centeredRight = left + width
+        if (centeredRight > minimapRect.left && left < minimapRect.right + edge) {
+            left = (minimapRect.right + edge).coerceAtMost(visibleWidth - width - edge)
+        }
+        val finalLeft = left.coerceAtLeast(edge)
+        screenDirectionRect.set(finalLeft, edge, finalLeft + width, edge + height)
+        accessibilityHelper.invalidateRoot()
+    }
+
     // --- Input and lifecycle -------------------------------------------------------------------
 
     @SuppressLint("ClickableViewAccessibility")
@@ -907,11 +955,15 @@ class CinemaMapView @JvmOverloads constructor(
     /** TalkBack: one virtual node per seat (id, type, status, price, selected or not). */
     private inner class SeatAccessibilityHelper : ExploreByTouchHelper(this@CinemaMapView) {
         override fun getVirtualViewAt(x: Float, y: Float): Int {
+            if (isScreenDirectionInteractive && screenDirectionRect.contains(x, y)) {
+                return SCREEN_DIRECTION_VIRTUAL_ID
+            }
             val seat = findSeatAt(x, y) ?: return INVALID_ID
             return seats.indexOf(seat)
         }
 
         override fun getVisibleVirtualViews(virtualViewIds: MutableList<Int>) {
+            if (isScreenDirectionInteractive) virtualViewIds.add(SCREEN_DIRECTION_VIRTUAL_ID)
             for (index in seats.indices) {
                 if (screenBoundsOf(seats[index], a11yRect)) virtualViewIds.add(index)
             }
@@ -921,6 +973,15 @@ class CinemaMapView @JvmOverloads constructor(
             virtualViewId: Int,
             node: AccessibilityNodeInfoCompat,
         ) {
+            if (virtualViewId == SCREEN_DIRECTION_VIRTUAL_ID) {
+                screenDirectionRect.roundOut(a11yRect)
+                @Suppress("DEPRECATION")
+                node.setBoundsInParent(a11yRect)
+                node.contentDescription = context.getString(R.string.screen_direction_a11y)
+                node.className = android.widget.Button::class.java.name
+                node.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK)
+                return
+            }
             val seat = seats.getOrNull(virtualViewId)
             if (seat == null || !screenBoundsOf(seat, a11yRect)) a11yRect.set(0, 0, 1, 1)
             @Suppress("DEPRECATION")
@@ -940,6 +1001,12 @@ class CinemaMapView @JvmOverloads constructor(
             action: Int,
             arguments: Bundle?,
         ): Boolean {
+            if (virtualViewId == SCREEN_DIRECTION_VIRTUAL_ID) {
+                if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) return false
+                revealScreen()
+                invalidateVirtualView(virtualViewId)
+                return true
+            }
             val seat = seats.getOrNull(virtualViewId) ?: return false
             if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) return false
             onSeatTapped?.invoke(seat)
@@ -989,6 +1056,8 @@ class CinemaMapView @JvmOverloads constructor(
         const val SCREEN_CENTER = 320f
         const val SCREEN_RIGHT = 541f
         const val SCREEN_BASELINE = 44f
+        private const val SCREEN_REVEAL_Y_DP = 24f
+        private const val SCREEN_DIRECTION_VIRTUAL_ID = Int.MAX_VALUE
         const val SCREEN_CURVE = 16f
         const val SCREEN_LABEL_BASELINE = 68f
         const val ROW_LABEL_LEFT = 30f

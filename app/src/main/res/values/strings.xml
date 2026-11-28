@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="screen_direction_a11y">Màn hình ở phía trên</string>
     <string name="app_name">Cinema Spatial Map</string>
     <string name="movie_title">Phi vụ bên cảng</string>
     <string name="show_details">Phòng 2, 19:30, 2D phụ đề</string>
