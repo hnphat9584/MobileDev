@@ -5,6 +5,6 @@
  {"op":"wait","ms":800},
  {"op":"tapView","view":"selectionPanelButton","expect":"panelExpanded"},
  {"op":"tapListItem","id":"F3","expect":"transformChanged","after":1400},
- {"op":"segment","rotate":"portrait","expect":["orientation=portrait","stateSameAsBefore"]},
+ {"op":"segment","rotate":"portrait","expect":["orientation=portrait","stateSameAsBefore","sheetExpanded"]},
  {"op":"wait","ms":2000}
 ]}

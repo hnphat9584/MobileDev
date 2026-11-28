@@ -587,7 +587,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(KEY_SELECTION_PANEL_EXPANDED, selectionPanelExpanded)
-        bottomSheetBehavior?.let { outState.putInt(KEY_SHEET_STATE, it.state) }
+        // Landscape has no sheet: carry the portrait sheet state through so a round trip
+        // portrait -> landscape -> portrait reopens the sheet the way it was left.
+        outState.putInt(KEY_SHEET_STATE, bottomSheetBehavior?.state ?: restoredSheetState)
         val (scale, offsetX, offsetY) = cinemaMap.debugTransform
         outState.putFloat(KEY_MAP_SCALE, scale)
         outState.putFloat(KEY_MAP_OFFSET_X, offsetX)

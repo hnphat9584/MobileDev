@@ -461,6 +461,46 @@ class MainActivityUiTest {
     }
 
     @Test
+    fun `expanded sheet survives a round trip through landscape`() {
+        onView(withId(R.id.suggestPairButton)).perform(click())
+        onView(withId(R.id.selectionSummaryRow)).perform(click())
+        idle()
+
+        RuntimeEnvironment.setQualifiers("w914dp-h411dp-land-xxhdpi")
+        scenario.recreate()
+        idle()
+        onView(withId(R.id.selectionPanelButton)).check(matches(withText(containsString("2 ghế"))))
+
+        RuntimeEnvironment.setQualifiers("w400dp-h800dp-port-xxhdpi")
+        scenario.recreate()
+        idle()
+
+        scenario.onActivity { activity ->
+            val sheet = activity.findViewById<View>(R.id.bottomSheet)
+            assertEquals(BottomSheetBehavior.STATE_EXPANDED, BottomSheetBehavior.from(sheet).state)
+        }
+        onView(withId(R.id.selectionSummary)).check(matches(withText("2 ghế")))
+    }
+
+    @Test
+    fun `collapsed sheet stays collapsed after a round trip through landscape`() {
+        onView(withId(R.id.suggestPairButton)).perform(click())
+        idle()
+
+        RuntimeEnvironment.setQualifiers("w914dp-h411dp-land-xxhdpi")
+        scenario.recreate()
+        idle()
+        RuntimeEnvironment.setQualifiers("w400dp-h800dp-port-xxhdpi")
+        scenario.recreate()
+        idle()
+
+        scenario.onActivity { activity ->
+            val sheet = activity.findViewById<View>(R.id.bottomSheet)
+            assertEquals(BottomSheetBehavior.STATE_COLLAPSED, BottomSheetBehavior.from(sheet).state)
+        }
+    }
+
+    @Test
     @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
     fun `landscape state survives recreation into portrait without crashing`() {
         onView(withId(R.id.filterVipButton)).perform(click())
