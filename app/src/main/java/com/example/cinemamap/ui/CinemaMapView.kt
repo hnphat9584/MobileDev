@@ -114,6 +114,12 @@ class CinemaMapView @JvmOverloads constructor(
         moveTo(SCREEN_LEFT, SCREEN_BASELINE)
         quadTo(SCREEN_CENTER, SCREEN_BASELINE - SCREEN_CURVE, SCREEN_RIGHT, SCREEN_BASELINE)
     }
+    private val floorStepPath = Path().apply {
+        moveTo(ZONE_LEFT, CinemaLayoutGenerator.VIP_ZONE_TOP - FLOOR_STEP_GAP)
+        lineTo(ZONE_RIGHT, CinemaLayoutGenerator.VIP_ZONE_TOP - FLOOR_STEP_GAP)
+        moveTo(ZONE_LEFT, CinemaLayoutGenerator.COUPLE_ZONE_TOP - FLOOR_STEP_GAP)
+        lineTo(ZONE_RIGHT, CinemaLayoutGenerator.COUPLE_ZONE_TOP - FLOOR_STEP_GAP)
+    }
     private var rowLabels: Array<String> = emptyArray()
     private var rowCenters: FloatArray = FloatArray(0)
     private val minimapRect = RectF()
@@ -149,6 +155,12 @@ class CinemaMapView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         color = colorAccent
         strokeWidth = 4f
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val floorStepPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = colorBorderSubtle
+        strokeWidth = FLOOR_STEP_WIDTH
         strokeCap = Paint.Cap.ROUND
     }
     private val lightConePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -566,15 +578,19 @@ class CinemaMapView @JvmOverloads constructor(
     }
 
     private fun drawRoom(canvas: Canvas) {
+        fillPaint.color = colorSunken
+        canvas.drawRoundRect(roomBounds, ROOM_RADIUS, ROOM_RADIUS, fillPaint)
+
         if (isDarkTheme) {
             canvas.withSave {
                 clipRect(roomBounds.left, SCREEN_BASELINE, roomBounds.right, roomBounds.bottom)
                 drawCircle(SCREEN_CENTER, SCREEN_BASELINE, LIGHT_CONE_RADIUS, lightConePaint)
             }
         }
-        fillPaint.color = colorSunken
+        fillPaint.color = colorRaised
         canvas.drawRoundRect(vipZoneRect, ZONE_RADIUS, ZONE_RADIUS, fillPaint)
         canvas.drawRoundRect(coupleZoneRect, ZONE_RADIUS, ZONE_RADIUS, fillPaint)
+        canvas.drawPath(floorStepPath, floorStepPaint)
 
         canvas.drawPath(screenPath, screenPaint)
         canvas.drawText(screenLabel, SCREEN_CENTER, SCREEN_LABEL_BASELINE, mapLabelPaint)
@@ -1091,6 +1107,9 @@ class CinemaMapView @JvmOverloads constructor(
         private const val SCREEN_DIRECTION_VIRTUAL_ID = Int.MAX_VALUE
         private const val LIGHT_CONE_RADIUS = 330f
         private const val LIGHT_CONE_ALPHA = 18
+        private const val ROOM_RADIUS = 24f
+        private const val FLOOR_STEP_GAP = 12f
+        private const val FLOOR_STEP_WIDTH = 1f
         const val SCREEN_CURVE = 16f
         const val SCREEN_LABEL_BASELINE = 68f
         const val ROW_LABEL_LEFT = 30f
