@@ -1,39 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Launcher foreground, drawn by hand for this app: the curved screen line and two short rows of
-    seats, with the best seat (front row, centre) filled as "selected". 108dp canvas; the group is
-    scaled to keep everything well inside the central 66dp safe zone so no launcher mask clips it.
-    Single colour (paper) so the same drawable also works as the themed monochrome layer.
+    Launcher foreground, drawn by hand for this app: a cinema ticket with notched sides, a
+    perforated tear line and one seat printed on the main part. 108dp canvas; everything sits
+    inside the central 66dp safe zone (21..87), so no launcher mask clips it.
+    The seat, the notches and the perforation are real holes (evenOdd), so the velvet background
+    shows through and the same drawable works as the themed monochrome layer.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:pivotX="54"
-        android:pivotY="55"
-        android:scaleX="0.8"
-        android:scaleY="0.8">
-        <!-- Screen -->
-        <path
-            android:pathData="M32,38 Q54,28 76,38"
-            android:strokeWidth="4"
-            android:strokeColor="#FBF8F3"
-            android:strokeLineCap="round" />
-        <!-- Free seats (outlined) -->
-        <path
-            android:pathData="M37,50h3a3,3 0,0 1,3 3v3a3,3 0,0 1,-3 3h-3a3,3 0,0 1,-3 -3v-3a3,3 0,0 1,3 -3z
-                M68,50h3a3,3 0,0 1,3 3v3a3,3 0,0 1,-3 3h-3a3,3 0,0 1,-3 -3v-3a3,3 0,0 1,3 -3z
-                M37,66h3a3,3 0,0 1,3 3v3a3,3 0,0 1,-3 3h-3a3,3 0,0 1,-3 -3v-3a3,3 0,0 1,3 -3z
-                M52.5,66h3a3,3 0,0 1,3 3v3a3,3 0,0 1,-3 3h-3a3,3 0,0 1,-3 -3v-3a3,3 0,0 1,3 -3z
-                M68,66h3a3,3 0,0 1,3 3v3a3,3 0,0 1,-3 3h-3a3,3 0,0 1,-3 -3v-3a3,3 0,0 1,3 -3z"
-            android:strokeWidth="2.5"
-            android:strokeColor="#FBF8F3"
-            android:strokeLineJoin="round" />
-        <!-- Selected seat (filled, same outer size as an outlined seat) -->
-        <path
-            android:fillColor="#FBF8F3"
-            android:pathData="M52.5,48.75h3a4.25,4.25 0,0 1,4.25 4.25v3a4.25,4.25 0,0 1,-4.25 4.25h-3a4.25,4.25 0,0 1,-4.25 -4.25v-3a4.25,4.25 0,0 1,4.25 -4.25z" />
-    </group>
+    <path
+        android:fillColor="#FBF8F3"
+        android:fillType="evenOdd"
+        android:pathData="M31,38 H77 a3,3 0 0 1 3,3 V48 a6,6 0 0 0 0,12 V67 a3,3 0 0 1 -3,3 H31 a3,3 0 0 1 -3,-3 V60 a6,6 0 0 0 0,-12 V41 a3,3 0 0 1 3,-3 Z
+            M41,46.5 h8 a3,3 0 0 1 3,3 v9 a3,3 0 0 1 -3,3 h-8 a3,3 0 0 1 -3,-3 v-9 a3,3 0 0 1 3,-3 Z
+            M41.4,49 h7.2 a1,1 0 0 1 1,1 v8 a1,1 0 0 1 -1,1 h-7.2 a1,1 0 0 1 -1,-1 v-8 a1,1 0 0 1 1,-1 Z
+            M64,42.5 m-1.2,0 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0
+            M64,48.25 m-1.2,0 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0
+            M64,54 m-1.2,0 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0
+            M64,59.75 m-1.2,0 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0
+            M64,65.5 m-1.2,0 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0" />
 </vector>
