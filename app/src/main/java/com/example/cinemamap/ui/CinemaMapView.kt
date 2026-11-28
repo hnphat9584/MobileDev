@@ -188,18 +188,26 @@ class CinemaMapView @JvmOverloads constructor(
         typeface = labelTypeface
     }
     private val screenDirectionTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = colorTextSecondary
+        color = colorTextPrimary
         textAlign = Paint.Align.LEFT
         textSize = 12f * resources.displayMetrics.scaledDensity
         typeface = labelTypeface
     }
+    /**
+     * The chevron only fills the middle quarter of its 24-unit Lucide box, so the path is moved
+     * to start at (0, 0) and centred by its real bounds; otherwise the arrow sits high and small.
+     */
     private val screenDirectionIcon = PathParser.createPathFromPathData(LucidePaths.CHEVRON_UP).apply {
         val iconScale = DIRECTION_ICON_SIZE * density / 24f
         transform(Matrix().apply { setScale(iconScale, iconScale) })
+        val bounds = RectF().also { computeBounds(it, true) }
+        offset(-bounds.left, -bounds.top)
     }
+    internal val debugScreenDirectionIconBounds =
+        RectF().apply { screenDirectionIcon.computeBounds(this, true) }
     private val screenDirectionIconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = colorTextSecondary
+        color = colorTextPrimary
         strokeWidth = 1.5f * density
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
@@ -559,9 +567,10 @@ class CinemaMapView @JvmOverloads constructor(
     }
 
     private fun drawScreenDirection(canvas: Canvas) {
-        val horizontalPadding = 8f * density
-        val gap = 4f * density
-        val iconSize = DIRECTION_ICON_SIZE * density
+        val horizontalPadding = DIRECTION_PADDING_DP * density
+        val gap = DIRECTION_GAP_DP * density
+        val iconWidth = debugScreenDirectionIconBounds.width()
+        val iconHeight = debugScreenDirectionIconBounds.height()
         val left = screenDirectionRect.left
         fillPaint.color = colorRaised
         fillPaint.alpha = (screenDirectionAlpha * 255).toInt()
@@ -571,14 +580,14 @@ class CinemaMapView @JvmOverloads constructor(
         strokePaint.strokeWidth = resources.getDimension(R.dimen.stroke_hairline)
         canvas.drawRoundRect(screenDirectionRect, 12f * density, 12f * density, strokePaint)
         canvas.withSave {
-            translate(left + horizontalPadding, screenDirectionRect.centerY() - iconSize / 2f)
+            translate(left + horizontalPadding, screenDirectionRect.centerY() - iconHeight / 2f)
             screenDirectionIconPaint.alpha = fillPaint.alpha
             drawPath(screenDirectionIcon, screenDirectionIconPaint)
         }
         screenDirectionTextPaint.alpha = fillPaint.alpha
         canvas.drawText(
             screenLabel,
-            left + horizontalPadding + iconSize + gap,
+            left + horizontalPadding + iconWidth + gap,
             screenDirectionRect.centerY() -
                 (screenDirectionTextPaint.ascent() + screenDirectionTextPaint.descent()) / 2f,
             screenDirectionTextPaint,
@@ -624,9 +633,11 @@ class CinemaMapView @JvmOverloads constructor(
 
         for (index in rowLabels.indices) {
             val baseline = rowCenters[index] + 4f
+            mapLabelPaint.alpha = rowLabelAlpha(rowLabels[index])
             canvas.drawText(rowLabels[index], ROW_LABEL_LEFT, baseline, mapLabelPaint)
             canvas.drawText(rowLabels[index], ROW_LABEL_RIGHT, baseline, mapLabelPaint)
         }
+        mapLabelPaint.alpha = 255
     }
 
     private fun drawSeat(canvas: Canvas, seat: Seat) {
@@ -670,10 +681,25 @@ class CinemaMapView @JvmOverloads constructor(
         get() = seatRenderer.regularWidth * scale / density >= LABEL_DETAIL_THRESHOLD_DP
 
     private fun seatAlpha(seat: Seat): Int {
-        val target = if (seat.matches(filter)) 255 else FILTERED_ALPHA
+        val target = filteredSeatAlpha(seat.matches(filter), isDarkTheme)
         if (filterProgress >= 1f) return target
-        val previous = if (seat.matches(previousFilter)) 255 else FILTERED_ALPHA
+        val previous = filteredSeatAlpha(seat.matches(previousFilter), isDarkTheme)
         return (previous + (target - previous) * filterProgress).toInt()
+    }
+
+    private fun rowLabelAlpha(row: String): Int {
+        val target = filteredSeatAlpha(rowMatchesFilter(row, filter), isDarkTheme)
+        if (filterProgress >= 1f) return target
+        val previous = filteredSeatAlpha(rowMatchesFilter(row, previousFilter), isDarkTheme)
+        return (previous + (target - previous) * filterProgress).toInt()
+    }
+
+    private fun rowMatchesFilter(row: String, candidateFilter: SeatFilter): Boolean {
+        for (index in seats.indices) {
+            val seat = seats[index]
+            if (seat.row == row && seat.matches(candidateFilter)) return true
+        }
+        return false
     }
 
     private fun drawMinimap(canvas: Canvas) {
@@ -949,9 +975,9 @@ class CinemaMapView @JvmOverloads constructor(
     }
 
     private fun updateScreenDirectionBounds() {
-        val horizontalPadding = 8f * density
-        val gap = 4f * density
-        val width = horizontalPadding * 2f + DIRECTION_ICON_SIZE * density + gap +
+        val horizontalPadding = DIRECTION_PADDING_DP * density
+        val gap = DIRECTION_GAP_DP * density
+        val width = horizontalPadding * 2f + debugScreenDirectionIconBounds.width() + gap +
             screenDirectionTextPaint.measureText(screenLabel)
         val height = 32f * density
         val edge = 8f * density
@@ -1130,7 +1156,6 @@ class CinemaMapView @JvmOverloads constructor(
         const val LANDSCAPE_SIDE_RESERVE_DP = 176f
         const val MIN_FOCUSED_SEAT_DP = 32f
         const val LABEL_DETAIL_THRESHOLD_DP = 22f
-        const val FILTERED_ALPHA = 77
         const val SELECTED_RING_ALPHA = 102
         const val PRESSED_SCALE = 0.94f
         const val VIEWPORT_PADDING_DP = 16f
@@ -1143,7 +1168,9 @@ class CinemaMapView @JvmOverloads constructor(
         const val SELECTION_FADE_MS = 120L
         const val HIGHLIGHT_FADE_MS = 450L
         const val DIRECTION_FADE_MS = 180L
-        const val DIRECTION_ICON_SIZE = 12f
+        const val DIRECTION_ICON_SIZE = 16f
+        const val DIRECTION_PADDING_DP = 10f
+        const val DIRECTION_GAP_DP = 6f
         const val SCALE_EPSILON = 0.001f
         const val OFFSET_EPSILON = 0.75f
     }

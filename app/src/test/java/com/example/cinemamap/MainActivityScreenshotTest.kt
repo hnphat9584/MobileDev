@@ -79,6 +79,16 @@ class MainActivityScreenshotTest {
     }
 
     @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h800dp-night-xxhdpi")
+    fun darkPortraitCoupleFilter() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onView(withId(R.id.filterCoupleButton)).perform(click())
+            settle(scenario)
+            onView(isRoot()).captureRoboImage()
+        }
+    }
+
+    @Test
     @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-night-xxhdpi")
     fun darkLandscape() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->

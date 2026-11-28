@@ -42,6 +42,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import java.util.concurrent.TimeUnit
 
@@ -282,6 +283,7 @@ class MainActivityUiTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `portrait screen direction reveals the screen without selecting a seat`() {
         assertScreenDirectionInteraction()
     }
@@ -310,6 +312,7 @@ class MainActivityUiTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
     fun `landscape screen direction reveals the screen without selecting a seat`() {
         assertScreenDirectionInteraction()
@@ -566,6 +569,12 @@ class MainActivityUiTest {
             focusedScale = map.debugTransform.first
             assertTrue(map.debugScreenDirectionAlpha > 0.5f)
             assertTrue(map.debugScreenDirectionTextSize >= 12f * activity.resources.displayMetrics.density)
+            // The arrow must keep a real size: a 16dp Lucide chevron draws about 8dp x 4dp.
+            val density = activity.resources.displayMetrics.density
+            val icon = map.debugScreenDirectionIconBounds
+            assertTrue("arrow width ${icon.width()}", icon.width() >= 7f * density)
+            assertTrue("arrow height ${icon.height()}", icon.height() >= 3f * density)
+            assertTrue(map.debugScreenDirectionRect.width() > icon.width() + map.debugScreenDirectionTextSize)
             tap(map, Point2(map.debugScreenDirectionRect.centerX(), map.debugScreenDirectionRect.centerY()), 0L)
         }
         idle()
