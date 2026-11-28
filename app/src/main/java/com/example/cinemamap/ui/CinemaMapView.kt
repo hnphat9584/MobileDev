@@ -22,6 +22,7 @@ import android.view.animation.LinearInterpolator
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.withSave
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
@@ -132,6 +133,10 @@ class CinemaMapView @JvmOverloads constructor(
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val minimapShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = ColorUtils.setAlphaComponent(colorBorderSubtle, MINIMAP_SHADOW_ALPHA)
+    }
     private val screenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = colorAccent
@@ -522,6 +527,16 @@ class CinemaMapView @JvmOverloads constructor(
 
     private fun drawMinimap(canvas: Canvas) {
         val radius = MINIMAP_RADIUS_DP * density
+        val shadowOffset = resources.getDimension(R.dimen.elevation_level_1) / 2f
+        canvas.drawRoundRect(
+            minimapRect.left,
+            minimapRect.top + shadowOffset,
+            minimapRect.right,
+            minimapRect.bottom + shadowOffset,
+            radius,
+            radius,
+            minimapShadowPaint,
+        )
         fillPaint.color = colorRaised
         canvas.drawRoundRect(minimapRect, radius, radius, fillPaint)
 
@@ -901,6 +916,7 @@ class CinemaMapView @JvmOverloads constructor(
         const val PRESSED_SCALE = 0.94f
         const val VIEWPORT_PADDING_DP = 16f
         const val MINIMAP_RADIUS_DP = 12f
+        const val MINIMAP_SHADOW_ALPHA = 128
         const val BUTTON_ZOOM_FACTOR = 1.5f
         const val CAMERA_STIFFNESS = 400f
         const val CAMERA_MIN_VISIBLE_CHANGE = 0.001f
