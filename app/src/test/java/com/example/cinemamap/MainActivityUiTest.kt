@@ -65,7 +65,7 @@ class MainActivityUiTest {
 
     @Test
     fun `portrait shows header, filter controls, legend and a disabled reset`() {
-        onView(withText("Phi vụ bên cảng")).check(matches(isDisplayed()))
+        onView(withText("Phi vụ bến cảng")).check(matches(isDisplayed()))
         onView(withText("Phòng 2, 19:30, 2D phụ đề")).check(matches(isDisplayed()))
         onView(withContentDescription("Quay lại")).check(matches(isDisplayed()))
         onView(withId(R.id.cinemaMap)).check(matches(isDisplayed()))
@@ -392,7 +392,7 @@ class MainActivityUiTest {
     @Test
     @Config(sdk = [35], qualifiers = "w914dp-h411dp-land-xxhdpi")
     fun `landscape starts at a readable width, zooms before selecting when zoomed out and uses the inspector`() {
-        onView(withText("Phi vụ bên cảng")).check(matches(isDisplayed()))
+        onView(withText("Phi vụ bến cảng")).check(matches(isDisplayed()))
         onView(withId(R.id.seatTypeGroup)).check(matches(isDisplayed()))
         onView(withId(R.id.selectionPanelContainer)).check(matches(withEffectiveVisibility(GONE)))
         onView(withId(R.id.selectionPanelButton))
