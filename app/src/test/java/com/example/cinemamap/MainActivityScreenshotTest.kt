@@ -87,6 +87,20 @@ class MainActivityScreenshotTest {
         }
     }
 
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h800dp-xxhdpi")
+    fun portraitZoomedVip() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onView(withId(R.id.filterVipButton)).perform(click())
+            scenario.onActivity { activity ->
+                activity.findViewById<com.example.cinemamap.ui.CinemaMapView>(R.id.cinemaMap)
+                    .focusOnSeat("M9-10")
+            }
+            settle(scenario)
+            onView(isRoot()).captureRoboImage()
+        }
+    }
+
     /**
      * Lets the entrance and other short UI animations finish, then dispatches one pre-draw pass
      * like a real frame would. Robolectric does not draw frames on its own, and CoordinatorLayout

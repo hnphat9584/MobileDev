@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.withSave
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.PathParser
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
@@ -114,6 +115,7 @@ class CinemaMapView @JvmOverloads constructor(
     private var rowCenters: FloatArray = FloatArray(0)
     private val minimapRect = RectF()
     private val minimapViewport = RectF()
+    private val screenDirectionRect = RectF()
     private val a11yRect = Rect()
 
     private val screenLabel = context.getString(R.string.map_screen_label)
@@ -153,6 +155,17 @@ class CinemaMapView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         textSize = CANVAS_LABEL_SIZE * fontScale
         typeface = labelTypeface
+    }
+    private val screenDirectionIcon = PathParser.createPathFromPathData(LucidePaths.CHEVRON_UP).apply {
+        val iconScale = DIRECTION_ICON_SIZE * density / 24f
+        transform(Matrix().apply { setScale(iconScale, iconScale) })
+    }
+    private val screenDirectionIconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = colorTextSecondary
+        strokeWidth = 1.5f * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
 
     // --- Motion --------------------------------------------------------------------------------
@@ -213,6 +226,16 @@ class CinemaMapView @JvmOverloads constructor(
             invalidate()
         }
     }
+    private var screenDirectionAlpha = 0f
+    private var screenDirectionShown = false
+    private val screenDirectionAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = DIRECTION_FADE_MS
+        interpolator = LinearInterpolator()
+        addUpdateListener {
+            screenDirectionAlpha = it.animatedValue as Float
+            invalidate()
+        }
+    }
 
     private var pressedSeatId: String? = null
 
@@ -256,7 +279,11 @@ class CinemaMapView @JvmOverloads constructor(
         object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean {
                 cancelCamera()
-                pressedSeatId = findSeatAt(e.x, e.y)?.id
+                pressedSeatId = if (screenDirectionAlpha > 0f && screenDirectionRect.contains(e.x, e.y)) {
+                    null
+                } else {
+                    findSeatAt(e.x, e.y)?.id
+                }
                 if (pressedSeatId != null) invalidate()
                 return true
             }
@@ -284,6 +311,7 @@ class CinemaMapView @JvmOverloads constructor(
                     resetView()
                     return true
                 }
+                if (screenDirectionAlpha > 0f && screenDirectionRect.contains(e.x, e.y)) return true
                 findSeatAt(e.x, e.y)?.let(::activateSeat)
                 return true
             }
@@ -450,7 +478,43 @@ class CinemaMapView @JvmOverloads constructor(
                 restore()
             }
         }
+        if (screenDirectionAlpha > 0f) drawScreenDirection(canvas)
         if (isMinimapVisible) drawMinimap(canvas)
+    }
+
+    private fun drawScreenDirection(canvas: Canvas) {
+        val textWidth = mapLabelPaint.measureText(screenLabel)
+        val horizontalPadding = 8f * density
+        val gap = 4f * density
+        val height = 32f * density
+        val iconSize = DIRECTION_ICON_SIZE * density
+        val width = horizontalPadding * 2f + iconSize + gap + textWidth
+        val left = (visibleWidth - width) / 2f
+        screenDirectionRect.set(left, 8f * density, left + width, 8f * density + height)
+        fillPaint.color = colorRaised
+        fillPaint.alpha = (screenDirectionAlpha * 255).toInt()
+        canvas.drawRoundRect(screenDirectionRect, 12f * density, 12f * density, fillPaint)
+        strokePaint.color = colorBorderSubtle
+        strokePaint.alpha = fillPaint.alpha
+        strokePaint.strokeWidth = resources.getDimension(R.dimen.stroke_hairline)
+        canvas.drawRoundRect(screenDirectionRect, 12f * density, 12f * density, strokePaint)
+        canvas.withSave {
+            translate(left + horizontalPadding, screenDirectionRect.centerY() - iconSize / 2f)
+            screenDirectionIconPaint.alpha = fillPaint.alpha
+            drawPath(screenDirectionIcon, screenDirectionIconPaint)
+        }
+        mapLabelPaint.alpha = fillPaint.alpha
+        mapLabelPaint.textAlign = Paint.Align.LEFT
+        canvas.drawText(
+            screenLabel,
+            left + horizontalPadding + iconSize + gap,
+            screenDirectionRect.centerY() - (mapLabelPaint.ascent() + mapLabelPaint.descent()) / 2f,
+            mapLabelPaint,
+        )
+        mapLabelPaint.textAlign = Paint.Align.CENTER
+        mapLabelPaint.alpha = 255
+        fillPaint.alpha = 255
+        strokePaint.alpha = 255
     }
 
     private fun drawRoom(canvas: Canvas) {
@@ -691,8 +755,23 @@ class CinemaMapView @JvmOverloads constructor(
         offsetY = clampedOffsetY(scale, offsetY)
         worldMatrix.setScale(scale, scale)
         worldMatrix.postTranslate(offsetX, offsetY)
+        updateScreenDirection()
         notifyTransformState(force)
         invalidate()
+    }
+
+    private fun updateScreenDirection() {
+        val shouldShow = CoordinateMath.isAboveViewport(SCREEN_BASELINE, scale, offsetY)
+        if (shouldShow == screenDirectionShown) return
+        screenDirectionShown = shouldShow
+        val target = if (shouldShow) 1f else 0f
+        screenDirectionAnimator.cancel()
+        if (animationsEnabled) {
+            screenDirectionAnimator.setFloatValues(screenDirectionAlpha, target)
+            screenDirectionAnimator.start()
+        } else {
+            screenDirectionAlpha = target
+        }
     }
 
     private fun zoomBy(factor: Float) {
@@ -932,6 +1011,8 @@ class CinemaMapView @JvmOverloads constructor(
         const val FILTER_FADE_MS = 180L
         const val SELECTION_FADE_MS = 120L
         const val HIGHLIGHT_FADE_MS = 450L
+        const val DIRECTION_FADE_MS = 180L
+        const val DIRECTION_ICON_SIZE = 12f
         const val SCALE_EPSILON = 0.001f
         const val OFFSET_EPSILON = 0.75f
     }

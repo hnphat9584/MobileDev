@@ -7,6 +7,12 @@ import org.junit.Test
 
 class CoordinateMathTest {
     @Test
+    fun `screen direction appears only after baseline moves above viewport`() {
+        assertEquals(false, CoordinateMath.isAboveViewport(44f, 2f, -80f))
+        assertEquals(true, CoordinateMath.isAboveViewport(44f, 2f, -90f))
+    }
+
+    @Test
     fun `screen and world conversions are inverse operations`() {
         val world = Point2(412.5f, 807.25f)
         val offset = Point2(-133f, 49f)
