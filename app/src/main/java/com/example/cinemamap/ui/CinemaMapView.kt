@@ -381,6 +381,18 @@ class CinemaMapView @JvmOverloads constructor(
     internal val debugTransform: Triple<Float, Float, Float>
         get() = Triple(scale, offsetX, offsetY)
 
+    /** Restores a camera captured before an activity recreation once this view has dimensions. */
+    internal fun restoreTransform(transform: Triple<Float, Float, Float>) {
+        val applyTransform = {
+            scale = transform.first.coerceIn(minScale, maxScale)
+            offsetX = transform.second
+            offsetY = transform.third
+            onTransformChanged(force = true)
+            invalidate()
+        }
+        if (transformInitialized) applyTransform() else post { applyTransform() }
+    }
+
     /** Screen position of a world point inside a seat; used by UI tests to tap real seats. */
     internal fun screenPointInSeat(seatId: String, fractionX: Float, fractionY: Float): Point2? {
         val bounds = seats.firstOrNull { it.id == seatId }?.bounds ?: return null

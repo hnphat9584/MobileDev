@@ -1,9 +1,7 @@
 package com.example.cinemamap.ui
 
-import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
-import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 
 /**
@@ -37,16 +35,6 @@ object ThemePreference {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt(KEY_NIGHT_MODE, mode)
             .apply()
-        // Android 12+: also tell the system, so the launch splash uses the same theme next time.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            context.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(
-                if (mode == AppCompatDelegate.MODE_NIGHT_YES) {
-                    UiModeManager.MODE_NIGHT_YES
-                } else {
-                    UiModeManager.MODE_NIGHT_NO
-                },
-            )
-        }
         AppCompatDelegate.setDefaultNightMode(mode)
     }
 }

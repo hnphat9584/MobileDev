@@ -3,8 +3,13 @@ package com.example.cinemamap
 import android.animation.ValueAnimator
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Bitmap
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -18,6 +23,7 @@ import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.drawToBitmap
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
@@ -40,6 +46,7 @@ import com.example.cinemamap.ui.CinemaViewModel
 import com.example.cinemamap.ui.SeatRenderState
 import com.example.cinemamap.ui.SeatSwatchView
 import com.example.cinemamap.ui.ThemePreference
+import com.example.cinemamap.ui.ThemeSwitchSnapshot
 import com.example.cinemamap.ui.toSelectionPresentation
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
@@ -104,11 +111,13 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         bindViews()
+        restoreMapTransform(savedInstanceState)
         configureSystemBars()
         configureActions()
         observeState()
         // Only on a real launch: rotation and process restore must not replay the entrance.
         if (savedInstanceState == null) playEntrance()
+        showThemeSwitchSnapshot()
     }
 
     /**
@@ -402,14 +411,88 @@ class MainActivity : AppCompatActivity() {
             getString(if (night) R.string.switch_to_light else R.string.switch_to_dark)
         toggle.setOnClickListener {
             toggle.isEnabled = false
+            captureThemeSnapshotAndToggle()
+        }
+    }
+
+    private fun captureThemeSnapshotAndToggle() {
+        val decor = window.decorView
+        if (decor.width <= 0 || decor.height <= 0) {
+            switchThemeNow()
+            return
+        }
+        val snapshot = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                PixelCopy.request(window, snapshot, { result ->
+                    if (result == PixelCopy.SUCCESS) {
+                        ThemeSwitchSnapshot.put(snapshot)
+                    } else {
+                        snapshot.recycle()
+                        ThemeSwitchSnapshot.put(decor.drawToBitmap(Bitmap.Config.ARGB_8888))
+                    }
+                    switchThemeNow()
+                }, Handler(Looper.getMainLooper()))
+                return
+            } catch (_: IllegalArgumentException) {
+                snapshot.recycle()
+            }
+        } else {
+            snapshot.recycle()
+        }
+        ThemeSwitchSnapshot.put(decor.drawToBitmap(Bitmap.Config.ARGB_8888))
+        switchThemeNow()
+    }
+
+    private fun switchThemeNow() {
+        ThemePreference.toggle(this)
+        if (Build.VERSION.SDK_INT >= 34) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
+    }
+
+    private fun showThemeSwitchSnapshot() {
+        val snapshot = ThemeSwitchSnapshot.take() ?: return
+        val decor = window.decorView as ViewGroup
+        val overlay = ImageView(this).apply {
+            tag = ThemeSwitchSnapshot.OVERLAY_TAG
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            scaleType = ImageView.ScaleType.FIT_XY
+            setImageBitmap(snapshot)
+        }
+        decor.addView(
+            overlay,
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
+        overlay.doOnPreDraw {
             if (ValueAnimator.areAnimatorsEnabled()) {
-                toggle.animate().rotation(THEME_ICON_TURN).alpha(0f).setDuration(POP_DURATION_MS)
-                    .withEndAction { ThemePreference.toggle(this) }
-                    .start()
+                overlay.animate().alpha(0f).setDuration(THEME_CROSSFADE_MS).withEndAction {
+                    decor.removeView(overlay)
+                    overlay.setImageDrawable(null)
+                    snapshot.recycle()
+                }.start()
             } else {
-                ThemePreference.toggle(this)
+                decor.removeView(overlay)
+                overlay.setImageDrawable(null)
+                snapshot.recycle()
             }
         }
+    }
+
+    private fun restoreMapTransform(savedInstanceState: Bundle?) {
+        val state = savedInstanceState ?: return
+        if (!state.containsKey(KEY_MAP_SCALE)) return
+        cinemaMap.restoreTransform(
+            Triple(
+                state.getFloat(KEY_MAP_SCALE),
+                state.getFloat(KEY_MAP_OFFSET_X),
+                state.getFloat(KEY_MAP_OFFSET_Y),
+            ),
+        )
     }
 
     /** Landscape inspector: floating panel, or a compact "N ghế · total" pill when collapsed. */
@@ -492,6 +575,10 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(KEY_SELECTION_PANEL_EXPANDED, selectionPanelExpanded)
         bottomSheetBehavior?.let { outState.putInt(KEY_SHEET_STATE, it.state) }
+        val (scale, offsetX, offsetY) = cinemaMap.debugTransform
+        outState.putFloat(KEY_MAP_SCALE, scale)
+        outState.putFloat(KEY_MAP_OFFSET_X, offsetX)
+        outState.putFloat(KEY_MAP_OFFSET_Y, offsetY)
         super.onSaveInstanceState(outState)
     }
 
@@ -739,6 +826,9 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val KEY_SELECTION_PANEL_EXPANDED = "selection_panel_expanded"
         const val KEY_SHEET_STATE = "sheet_state"
+        const val KEY_MAP_SCALE = "map_scale"
+        const val KEY_MAP_OFFSET_X = "map_offset_x"
+        const val KEY_MAP_OFFSET_Y = "map_offset_y"
         const val MAX_SHEET_FRACTION = 0.6f
         const val FILTERED_ROW_ALPHA = 0.55f
         const val POP_START_SCALE = 0.96f
@@ -748,6 +838,6 @@ class MainActivity : AppCompatActivity() {
         const val SELECTION_FADE_MS = 120L
         const val ENTRANCE_MS = 240L
         const val ENTRANCE_STAGGER_MS = 60L
-        const val THEME_ICON_TURN = 90f
+        const val THEME_CROSSFADE_MS = 240L
     }
 }

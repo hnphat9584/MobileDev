@@ -25,12 +25,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.cinemamap.model.Point2
 import com.example.cinemamap.ui.CinemaMapView
 import com.example.cinemamap.ui.ThemePreference
+import com.example.cinemamap.ui.ThemeSwitchSnapshot
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import org.hamcrest.Matchers.containsString
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -135,6 +137,46 @@ class MainActivityUiTest {
             idle()
             assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppCompatDelegate.getDefaultNightMode())
         } finally {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+            RuntimeEnvironment.getApplication()
+                .getSharedPreferences("cinema_prefs", Context.MODE_PRIVATE)
+                .edit().clear().commit()
+        }
+    }
+
+    @Test
+    fun `theme switch preserves selection filter and camera then removes snapshot`() {
+        try {
+            onView(withId(R.id.suggestPairButton)).perform(click())
+            onView(withId(R.id.filterVipButton)).perform(click())
+            lateinit var expected: Triple<Float, Float, Float>
+            scenario.onActivity { activity ->
+                activity.findViewById<CinemaMapView>(R.id.cinemaMap).focusOnSeat("M9-10")
+            }
+            idle()
+            scenario.onActivity { activity ->
+                expected = activity.findViewById<CinemaMapView>(R.id.cinemaMap).debugTransform
+            }
+
+            onView(withId(R.id.themeToggleButton)).perform(click())
+            idle()
+
+            scenario.onActivity { activity ->
+                assertTrue(ThemePreference.isNight(activity))
+                val actual = activity.findViewById<CinemaMapView>(R.id.cinemaMap).debugTransform
+                assertEquals(expected.first, actual.first, TRANSFORM_TOLERANCE_PX)
+                assertEquals(expected.second, actual.second, TRANSFORM_TOLERANCE_PX)
+                assertEquals(expected.third, actual.third, TRANSFORM_TOLERANCE_PX)
+                assertNull(
+                    activity.window.decorView.findViewWithTag<View>(
+                        ThemeSwitchSnapshot.OVERLAY_TAG,
+                    ),
+                )
+            }
+            onView(withId(R.id.selectionSummary)).check(matches(withText("2 ghế")))
+            onView(withId(R.id.filterVipButton)).check(matches(isChecked()))
+        } finally {
+            ThemeSwitchSnapshot.clear()
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
             RuntimeEnvironment.getApplication()
                 .getSharedPreferences("cinema_prefs", Context.MODE_PRIVATE)
