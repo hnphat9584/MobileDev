@@ -18,11 +18,11 @@ class DarkPaletteContrastTest {
 
     @Test
     fun `dark surface tokens match the approved palette`() {
-        assertColor(R.color.bg, "#1C1814")
-        assertColor(R.color.surface_raised, "#28221D")
-        assertColor(R.color.surface_sunken, "#231E1A")
-        assertColor(R.color.border_subtle, "#3A332C")
-        assertColor(R.color.border_default, "#5A5147")
+        assertColor(R.color.bg, "#25201B")
+        assertColor(R.color.surface_raised, "#332C26")
+        assertColor(R.color.surface_sunken, "#2C2621")
+        assertColor(R.color.border_subtle, "#443C34")
+        assertColor(R.color.border_default, "#6A6056")
     }
 
     @Test

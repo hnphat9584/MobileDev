@@ -1142,7 +1142,7 @@ class CinemaMapView @JvmOverloads constructor(
         private const val SCREEN_DIRECTION_VIRTUAL_ID = Int.MAX_VALUE
         private const val SCREEN_LIGHT_BOTTOM = 288f
         private const val SCREEN_LIGHT_SIDE_INSET = 16f
-        private const val SCREEN_LIGHT_ALPHA = 15
+        private const val SCREEN_LIGHT_ALPHA = 20
         private const val ROOM_RADIUS = 24f
         private const val FLOOR_STEP_GAP = 12f
         private const val FLOOR_STEP_WIDTH = 1f

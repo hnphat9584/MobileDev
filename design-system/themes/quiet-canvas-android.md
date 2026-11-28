@@ -12,7 +12,7 @@
 |---|---|
 | Hero | Sơ đồ ghế (Canvas), tràn mép |
 | Nền | Giấy ấm #FBF8F3, bề mặt nổi trắng; có bản tối nâu đen |
-| Accent | Đỏ nhung rạp phim #9E2A2B (bản tối #E59A8E) |
+| Accent | Đỏ nhung rạp phim #9E2A2B (bản tối #E8A497) |
 | Mật độ | Thưa |
 | Bo góc | 8–40dp theo cỡ |
 | Texture / gradient | Không / không |
@@ -97,15 +97,15 @@ Cập nhật 28/11/2026 theo yêu cầu của người dùng: bỏ tím, chuyể
 
 | Token | Sáng | Tối | Vai trò |
 |---|---|---|---|
-| `bg` | #FBF8F3 | #1C1814 | Nền màn hình (giấy ấm), nền Canvas |
-| `surface_raised` | #FFFFFF | #28221D | Bề mặt nổi: sheet, inspector, popover, nút zoom, ô segmented đang chọn, ruột ghế trống, hộp "không có kết quả" |
-| `surface_sunken` | #F2EDE5 | #231E1A | Vùng lõm: dải nền khu, track segmented |
-| `border_subtle` | #E6DFD4 | #3A332C | Viền 1px của bề mặt nổi; ruột ghế đã đặt |
-| `border_default` | #CBC1B2 | #5A5147 | Viền ghế trống, viền đứt nét ghế bị khoá, tay nắm sheet, viền hộp cần nổi bật |
+| `bg` | #FBF8F3 | #25201B | Nền màn hình (giấy ấm), nền Canvas |
+| `surface_raised` | #FFFFFF | #332C26 | Bề mặt nổi: sheet, inspector, popover, nút zoom, ô segmented đang chọn, ruột ghế trống, hộp "không có kết quả" |
+| `surface_sunken` | #F2EDE5 | #2C2621 | Vùng lõm: dải nền khu, track segmented |
+| `border_subtle` | #E6DFD4 | #443C34 | Viền 1px của bề mặt nổi; ruột ghế đã đặt |
+| `border_default` | #CBC1B2 | #6A6056 | Viền ghế trống, viền đứt nét ghế bị khoá, tay nắm sheet, viền hộp cần nổi bật |
 | `icon_muted` | #8A8075 | #8F857A | Icon X, icon khoá |
 | `text_primary` | #1F1A15 | #F3EDE4 | Chữ chính; viền VIP |
-| `text_secondary` | #685E54 | #ADA397 | Chữ phụ, nhãn |
-| `accent` (`colorPrimary`) | #9E2A2B | #E59A8E | **Chỉ** cho: ghế đang chọn, nút chính, đường màn hình |
+| `text_secondary` | #685E54 | #BDB2A5 | Chữ phụ, nhãn |
+| `accent` (`colorPrimary`) | #9E2A2B | #E8A497 | **Chỉ** cho: ghế đang chọn, nút chính, đường màn hình |
 | `on_accent` | #FFFFFF | #3A0E0D | Chữ/icon trên nền accent |
 | `danger` | (tuỳ app) | | Chỉ cho lỗi và hành động phá huỷ |
 
