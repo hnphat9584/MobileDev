@@ -112,9 +112,10 @@ Ngoài yêu cầu của đề:
 
 **Bằng Android Studio:** mở thư mục dự án, chờ Gradle Sync xong, chọn thiết bị rồi chạy cấu hình `app`.
 
-**Bằng PowerShell** tại thư mục dự án (nếu chưa đặt `JAVA_HOME`, hãy trỏ tới `C:\Program Files\Android\Android Studio\jbr`):
+**Bằng PowerShell** tại thư mục dự án. Nếu máy chưa có `JAVA_HOME`, dòng đầu trỏ nó tới JDK đi kèm Android Studio (chỉ có hiệu lực trong cửa sổ PowerShell đó):
 
 ```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 .\gradlew.bat assembleDebug
 ```
 
