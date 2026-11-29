@@ -325,6 +325,6 @@ Chiến lược và lệnh chạy từng gate riêng: [docs/testing.md](docs/tes
 - Dữ liệu ghế đôi được chủ ý đặt là đã bán hết để minh hoạ thông báo không có kết quả. Vì vậy không thể chọn ghế đôi trong bản demo.
 - Sinh viên chịu trách nhiệm hiểu công thức transform, luồng trạng thái và từng phần mã được nộp.
 
-## Giấy phép và tài nguyên bên thứ ba
+## Tài nguyên bên thứ ba
 
-Mã nguồn của bài làm hiện chưa kèm tệp giấy phép. Tài nguyên bên thứ ba được liệt kê trong [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): Material Components và AndroidX (Apache 2.0), font Geist (SIL OFL 1.1), icon Lucide (ISC, một phần MIT từ Feather).
+Tài nguyên bên thứ ba được liệt kê trong [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): Material Components và AndroidX (Apache 2.0), font Geist (SIL OFL 1.1), icon Lucide (ISC, một phần MIT từ Feather).
