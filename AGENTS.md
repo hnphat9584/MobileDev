@@ -21,7 +21,7 @@
 ## Testing and documentation
 
 - Testing strategy and commands: [docs/testing.md](docs/testing.md).
-- Rubric audits and final handoffs should use `$android-midterm-quality` from `.agents/skills/android-midterm-quality`.
+- Rubric audits and final handoffs should use `$android-midterm-quality` from the local `.agents/skills/android-midterm-quality` (kept out of git).
 - Update tests when changing coordinate math, state transitions, filtering, or user-visible layouts.
 - Review screenshot golden changes intentionally; never re-record them merely to make a failing test pass.
 

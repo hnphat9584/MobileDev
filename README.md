@@ -30,11 +30,11 @@
 
 | | |
 |---|---|
-| Sinh viên | `<HỌ TÊN>` · MSSV `<MSSV>` |
+| Sinh viên | `Huỳnh Nguyên Phát` · MSSV `24120005` |
 | Học phần | Phát triển phần mềm cho thiết bị di động, đề thi giữa kỳ CNTN2024 |
 | Đề tài | Số 2: Sơ đồ phòng chiếu rạp phim (Interactive Spatial Map) |
-| Repository | `<LINK GITHUB>` |
-| Video demo | `<LINK VIDEO>` |
+| Repository | https://github.com/hnphat9584/MobileDev |
+| Video demo | https://drive.google.com/file/d/1Cabr7MmNhxNvCTlcoiVp_35UmxHUjfQ7/view?usp=sharing |
 
 ## Ảnh chụp màn hình
 
@@ -62,7 +62,7 @@ Chụp trên emulator Pixel 7 (1080×2400) từ bản debug hiện tại.
 
 ## Video minh họa
 
-> **Link video:** `<LINK VIDEO>`
+> **Link video:** https://drive.google.com/file/d/1Cabr7MmNhxNvCTlcoiVp_35UmxHUjfQ7/view?usp=sharing
 
 Video (1 đến 5 phút) thể hiện: Pan, Pinch-to-Zoom, chọn và bỏ chọn ghế, bộ lọc (kể cả "Đôi + Còn trống" không có kết quả), Bottom Sheet, đồng bộ hai chiều, Reset View và giữ trạng thái khi xoay màn hình.
 
@@ -313,7 +313,7 @@ Chiến lược và lệnh chạy từng gate riêng: [docs/testing.md](docs/tes
 | OpenAI Codex | Giao diện bước 1–4 | `SeatRenderer`, lớp nền phòng chiếu, legend theo hướng màn hình, chip lọc + thông báo không có kết quả | |
 | OpenAI Codex | Hoàn thiện chuyển theme và phân cấp Canvas | Snapshot crossfade khi đổi sáng/tối; giữ camera/filter/lựa chọn; minimap có viền+bóng nhẹ; ghế đã bán chìm hơn, ghế chọn có vòng nhấn; nhãn hướng màn hình khi zoom; nút Tiếp tục chuyển màu 120ms; bổ sung test và golden | |
 | OpenAI Codex | Hoàn thiện B1–B3 | Popup chỉ hướng có TalkBack và camera reveal; legend strip thống nhất dọc/ngang; dark palette có kiểm tra WCAG; light cone dark-only; phân lớp phòng, khu ghế và bậc sàn; cập nhật test, golden và tài liệu | |
-| Claude (Claude Code) | Sửa lỗi theo `REVIEW_2.md` và hoàn thiện giao diện theo spec, làm song song với Codex | Sửa crash xoay ngang→dọc; hit-test ưu tiên ghế chứa điểm chạm; giữ hai lần chạm nhanh; bộ lọc kết hợp + "Còn trống"; giao diện tối giản (token, Geist, Lucide, sheet/inspector, nút zoom, popover chú thích); motion; TalkBack; cập nhật kiểm thử, README và `THIRD_PARTY_NOTICES.md`. File chính: `CinemaMapView.kt`, `SeatRenderer.kt`, `SeatHitTester.kt`, `MainActivity.kt`, `CinemaModels.kt`, `CinemaViewModel.kt`, layout dọc/ngang, `res/values/*` | |
+| Claude (Claude Code) | Sửa lỗi theo bản review lỗi và hoàn thiện giao diện theo spec, làm song song với Codex | Sửa crash xoay ngang→dọc; hit-test ưu tiên ghế chứa điểm chạm; giữ hai lần chạm nhanh; bộ lọc kết hợp + "Còn trống"; giao diện tối giản (token, Geist, Lucide, sheet/inspector, nút zoom, popover chú thích); motion; TalkBack; cập nhật kiểm thử, README và `THIRD_PARTY_NOTICES.md`. File chính: `CinemaMapView.kt`, `SeatRenderer.kt`, `SeatHitTester.kt`, `MainActivity.kt`, `CinemaModels.kt`, `CinemaViewModel.kt`, layout dọc/ngang, `res/values/*` | |
 | Claude (Claude Code) | Icon app, thông báo trong app, đánh số ghế, motion | Icon adaptive tự vẽ (màn hình + ghế, nền đỏ nhung); thay Toast hệ thống bằng thẻ thông báo cùng kiểu thẻ "Không có ghế phù hợp"; đánh số VIP (vương miện góc + số) và ghế đôi theo cặp (K1-2); hiệu ứng vào màn, Bottom Sheet và đổi lọc (không dùng skeleton vì dữ liệu là local). Cập nhật kiểm thử và golden ngang sau khi duyệt diff | |
 | Claude (Claude Code) | Trình bày lại README cho GitHub | Bố cục mới (badge, bảng ảnh chụp, bảng chức năng theo mục chấm điểm, sơ đồ Mermaid), ảnh chụp mới trên emulator trong `docs/images/`, sửa mô tả chế độ sáng/tối và mục kiểm thử cho khớp với app | |
 

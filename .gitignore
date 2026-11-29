@@ -19,3 +19,12 @@ video/build/
 video/out/
 video/assets/music/
 video/text/
+
+# AI agent skills and working notes stay local
+/.agents/
+/skills-lock.json
+/REVIEW*.md
+/CODEX_PROMPT*.md
+/VIDEO_NEXT.md
+/VIDEO_PLAN.md
+/visualizations/
