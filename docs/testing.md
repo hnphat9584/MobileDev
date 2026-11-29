@@ -97,12 +97,3 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -Connected
   goldens cover the rounded room surface, raised VIP/couple zones, and subtle floor-step lines.
 - Lint reports zero errors and no `DrawAllocation`; the debug APK builds successfully.
 
-## Evidence policy
-
-Passing source inspection is not proof that runtime behavior works. Final reports must distinguish:
-
-- Local JVM/UI gates that passed.
-- Screenshot gates that passed against tracked goldens.
-- Connected-device gates that passed.
-- Gates skipped because a device, emulator, permission, or external service was unavailable.
-
