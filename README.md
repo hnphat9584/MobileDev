@@ -108,7 +108,7 @@ Ngoài yêu cầu của đề:
 
 ## Cài đặt và chạy
 
-**Yêu cầu:** Windows 10/11, Android Studio có JBR 17 trở lên, Android SDK Platform 37 và Build Tools 36.0.0. Thiết bị hoặc emulator Android 8.0 (API 26) trở lên. Không cần WSL.
+**Yêu cầu:** Windows 10/11, Android Studio có JBR 17 trở lên, Android SDK Platform 37 và Build Tools 36.0.0. Thiết bị hoặc emulator Android 8.0 (API 26) trở lên.
 
 **Bằng Android Studio:** mở thư mục dự án, chờ Gradle Sync xong, chọn thiết bị rồi chạy cấu hình `app`.
 
@@ -208,7 +208,7 @@ worldTolerance = min(touchSlopPx / scale, SEAT_GAP / 2)
 
 Ghế được chọn ở `onSingleTapUp` và tắt nhận diện double-tap, nên hai lần chạm nhanh lên hai ghế liền nhau đều được ghi nhận. Ở màn ngang, nếu thu nhỏ đến mức ghế còn dưới 22dp, chạm lần đầu sẽ phóng tới ghế, chạm lần nữa mới chọn.
 
-Sơ đồ chỉ có 182 đối tượng nên dùng duyệt tuyến tính, không cần spatial index.
+Sơ đồ chỉ có 182 đối tượng nên hit-test duyệt tuyến tính qua danh sách ghế.
 
 ## Quy tắc lọc
 
@@ -244,8 +244,6 @@ ghế khớp = (tập loại rỗng HOẶC loại ghế ∈ tập loại) VÀ (k
   - Camera (reset, zoom, định vị ghế) dùng `SpringAnimation` không nảy và bị huỷ ngay khi người dùng chạm.
   - Lọc mờ dần trong 180ms, chọn/bỏ chọn crossfade 120ms, ghế đang chạm thu về 0.94.
   - Tất cả bị bỏ qua khi hệ thống tắt animation (`areAnimatorsEnabled()`).
-
-Chưa đo khung hình bằng profiler, nên README không đưa ra con số FPS.
 
 ## Kiểm thử
 
@@ -329,4 +327,4 @@ Chiến lược và lệnh chạy từng gate riêng: [docs/testing.md](docs/tes
 
 ## Giấy phép và tài nguyên bên thứ ba
 
-Mã nguồn của bài làm hiện chưa kèm tệp giấy phép. Tài nguyên bên thứ ba được liệt kê trong [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): Material Components và AndroidX (Apache 2.0), font Geist (SIL OFL 1.1), icon Lucide (ISC, một phần MIT từ Feather). Không dùng font hay icon của Apple.
+Mã nguồn của bài làm hiện chưa kèm tệp giấy phép. Tài nguyên bên thứ ba được liệt kê trong [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): Material Components và AndroidX (Apache 2.0), font Geist (SIL OFL 1.1), icon Lucide (ISC, một phần MIT từ Feather).

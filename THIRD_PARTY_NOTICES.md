@@ -1,6 +1,6 @@
 # Third-party notices
 
-This app bundles or depends on the following third-party software and assets. No Apple fonts (SF Pro) or Apple icons (SF Symbols) are used.
+This app bundles or depends on the following third-party software and assets.
 
 ## Libraries (Gradle dependencies, not vendored)
 

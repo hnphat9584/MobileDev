@@ -13,8 +13,6 @@
   are its required regression evidence instead.
 - Android lint and debug APK assembly as release gates.
 
-The app has no database, network client, dependency-injection container, or external service. Hilt and mocking frameworks are intentionally omitted because they would not improve test isolation for the current codebase.
-
 ## Commands
 
 Run every local gate:
